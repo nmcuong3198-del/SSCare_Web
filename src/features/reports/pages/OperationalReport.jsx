@@ -1,4 +1,3 @@
-import ReportPreview from './ReportPreview';
 import { useEffect, useRef, useState } from 'react';
 import service from '../services/operationalReportService';
 import { localDate } from '../utils/reportUtils';
@@ -15,12 +14,6 @@ export default function OperationalReport() {
   }));
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
-  const [preview, setPreview] = useState(null);
-  const appleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const previewUrl = preview?.url;
-  useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
   const pending = useRef(false);
   const mounted = useRef(false);
   useEffect(() => {
@@ -32,12 +25,17 @@ export default function OperationalReport() {
     event.preventDefault();
     if (pending.current) return;
     pending.current = true;
-    setPreview(null);
     setExporting(true);
     setError('');
-    setMessage('');
     try {
       const range = reportRange(period, dates[period], localDate());
+      const appleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (appleMobile) {
+        const url = await service.prepareDownload(range);
+        if (mounted.current) window.location.assign(url);
+        return;
+      }
       const file = await service.export(range);
       const signature = file instanceof Blob ? await file.slice(0, 4).arrayBuffer() : new ArrayBuffer(0);
       if (signature.byteLength !== 4 || new DataView(signature).getUint32(0) !== 0x504b0304) {
@@ -45,19 +43,6 @@ export default function OperationalReport() {
         return;
       }
       const filename = 'SSCare_Report_' + range.from + '_' + range.to + '.xlsx';
-      if (appleMobile) {
-        let sheet = null;
-        try {
-          const { readOperationalSheet } = await import('../utils/readOperationalSheet');
-          sheet = await readOperationalSheet(file);
-        } catch {
-          setError('Không đọc được bản xem trước. Bạn vẫn có thể tải file Excel.');
-        }
-        if (!mounted.current) return;
-        setPreview({ sheet, filename, url: URL.createObjectURL(file) });
-        setMessage(filename);
-        return;
-      }
       const link = document.createElement('a');
       link.href = URL.createObjectURL(file);
       link.download = filename;
@@ -68,7 +53,6 @@ export default function OperationalReport() {
         link.remove();
         setTimeout(() => URL.revokeObjectURL(link.href), 60000);
       }
-      setMessage('Đã tạo file ' + link.download);
     } catch (err) {
       setError(err.isAxiosError ? 'Xuất file chưa thành công. Vui lòng thử lại.' : err.message);
     } finally {
@@ -79,7 +63,7 @@ export default function OperationalReport() {
 
   return <main className="op-report op-export">
     <header className="op-heading"><h1>Báo cáo vận hành</h1></header>
-    <form onSubmit={download} onChange={() => { setPreview(null); setError(''); setMessage(''); }}>
+    <form onSubmit={download} onChange={() => setError('')}>
       <fieldset className="op-filters" disabled={exporting}>
         <label>Loại báo cáo<select defaultValue="operations"><option value="operations">Báo cáo vận hành hệ thống</option></select></label>
         <label>Kỳ báo cáo<select value={period} onChange={e => setPeriod(e.target.value)}>
@@ -89,14 +73,9 @@ export default function OperationalReport() {
           min={{day:'1900-01-01', month:'1900-01', year:'1900'}[period]}
           max={{day:today, month:today.slice(0, 7), year:today.slice(0, 4)}[period]}
           value={dates[period]} onChange={e => setDates({ ...dates, [period]: e.target.value })} /></label>
-        <button type="submit" className="op-primary">{exporting ? 'Đang xuất…' : appleMobile ? 'Xem và tải Excel' : 'Xuất Excel'}</button>
+        <button type="submit" className="op-primary">{exporting ? 'Đang xuất…' : 'Xuất Excel'}</button>
       </fieldset>
       {error && <p role="alert" className="op-error">{error}</p>}
-      <p role="status" aria-live="polite">{message}</p>
     </form>
-    {preview && <>
-      <a className="op-file-download" download={preview.filename} href={preview.url}>Tải Excel</a>
-      {preview.sheet && <ReportPreview sheet={preview.sheet} />}
-    </>}
   </main>;
 }
