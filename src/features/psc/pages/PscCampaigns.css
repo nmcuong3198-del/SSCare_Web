@@ -1,0 +1,21 @@
+.psc-admin {max-width:1100px;margin:32px auto;padding:clamp(16px,3vw,36px);color:#193c43;background:white;border:1px solid #dbe6e2;border-radius:16px}
+.psc-admin .psc-head,.psc-admin .psc-tabs {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.psc-admin h1 {font-size:clamp(1.45rem,3vw,2rem);margin:0}
+.psc-admin .psc-tabs {justify-content:flex-start;border-bottom:1px solid #dbe6e2;padding:12px 0}
+.psc-admin button {cursor:pointer;background:white;color:#155847;border:1px solid #b4d2c8;border-radius:7px;padding:8px 13px;margin:3px;font:inherit}
+.psc-admin button.primary,.psc-admin button[aria-pressed=true] {background:#176448;color:white}
+.psc-admin button:disabled {opacity:.55;cursor:default}
+.psc-admin input,.psc-admin textarea,.psc-admin select {box-sizing:border-box;max-width:100%;border:1px solid #a9beb7;border-radius:7px;padding:9px;font:inherit;background:white;color:inherit}
+.psc-admin label {display:grid;gap:5px;font-weight:550}
+.psc-admin textarea {min-height:68px;resize:vertical}
+.psc-admin .psc-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;border:0;padding:0;margin:0}
+.psc-admin .psc-wide {grid-column:1/-1}
+.psc-admin .psc-check {display:flex;align-items:center;gap:9px}
+.psc-admin .psc-scroll {overflow:auto;margin-top:14px}
+.psc-admin table {width:100%;border-collapse:collapse}
+.psc-admin th,.psc-admin td {text-align:left;border-bottom:1px solid #dbe6e2;padding:10px;vertical-align:middle}
+.psc-admin th {background:#f1f7f4}
+.psc-admin small {display:block;overflow-wrap:anywhere}
+.psc-admin [role=alert] {color:#9e3224}
+.psc-admin [role=status] {color:#165e48}
+@media(max-width:650px){.psc-admin .psc-grid{grid-template-columns:1fr}.psc-admin{margin:12px}.psc-admin strong{overflow-wrap:anywhere}}

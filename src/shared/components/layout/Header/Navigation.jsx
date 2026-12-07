@@ -15,6 +15,7 @@ const adminMenus = [
   { title: "Báo cáo", path: "/report" },
   { title: "Xử lý báo cáo vi phạm", path: "/violation-reports" },
   { title: "Thông báo", path: "/notifications" },
+  { title: "Thang đo", path: "/psc-campaigns" },
   { title: "Tài khoản", path: "/accounts" },
 ];
 
