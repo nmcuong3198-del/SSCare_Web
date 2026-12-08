@@ -317,3 +317,14 @@
 .author-profile-button.verified small {
   color: #238158;
 }
+
+.account-delete-admin {
+  border: 1px solid #dcbabb;
+  border-radius: 6px;
+  padding: 6px 10px;
+  background: white;
+  color: #962d32;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.account-delete-admin:disabled { opacity: .6; cursor: default; }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { FaCheckCircle, FaSearch, FaShieldAlt, FaUserEdit, FaUsers } from "react-icons/fa";
 
+import authService from "@/features/auth/services/authService";
 import AuthorProfileModal from "@/features/accounts/components/AuthorProfileModal";
 import accountAdminService from "@/features/accounts/services/accountAdminService";
 import Pagination from "@/shared/components/ui/Pagination/Pagination";
@@ -13,6 +14,7 @@ const PAGE_SIZE = 10;
 
 const ROLE_OPTIONS = [
   { value: "", label: "Tất cả vai trò" },
+  { value: "SUPER_ADMIN", label: "Super Admin" },
   { value: "ADMIN", label: "Admin" },
   { value: "PARENT", label: "Tài khoản app" },
   { value: "CONTENT_EDITOR", label: "Viết bài" },
@@ -42,6 +44,7 @@ const ROLE_OPTIONS = [
 /** @param {string} role */
 const roleLabel = (role) => {
   const labels = {
+    SUPER_ADMIN: "Super Admin",
     ADMIN: "Admin",
     PARENT: "Tài khoản app",
     CONTENT_EDITOR: "Viết bài",
@@ -53,6 +56,9 @@ const roleLabel = (role) => {
 };
 
 export default function AccountManagement() {
+  const viewer = authService.getCurrentUser();
+  const isSuperAdmin = viewer?.roles?.includes("SUPER_ADMIN") === true;
+  const [listVersion, setListVersion] = useState(0);
   const [accounts, setAccounts] = useState(/** @type {AdminAccount[]} */ ([]));
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
@@ -120,7 +126,25 @@ export default function AccountManagement() {
     return () => {
       cancelled = true;
     };
-  }, [page, fullNameFilter, emailFilter, phoneFilter, roleFilter]);
+  }, [page, fullNameFilter, emailFilter, phoneFilter, roleFilter, listVersion]);
+
+  const deleteAdmin = async (account) => {
+    const name = account.email || account.fullName || account.id;
+    if (!window.confirm(`Xóa tài khoản Admin ${name}? Tài khoản sẽ mất quyền đăng nhập trên web và app.`)) return;
+    setSavingId(account.id);
+    setError("");
+    setMessage("");
+    try {
+      await accountAdminService.deleteAdmin(account.id);
+      setMessage(`Đã xóa tài khoản Admin ${name}.`);
+      setLoading(true);
+      setListVersion(value => value + 1);
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Không thể xóa tài khoản Admin."));
+    } finally {
+      setSavingId(null);
+    }
+  };
 
   const handleSearch = () => {
     const nextFullName = fullNameInput.trim();
@@ -321,16 +345,17 @@ export default function AccountManagement() {
               <th>Hồ sơ tác giả</th>
               <th>Viết bài</th>
               <th>Quản lý thông báo</th>
+              {isSuperAdmin && <th>Thao tác</th>}
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan="6" className="account-empty">Đang tải dữ liệu...</td>
+                <td colSpan={isSuperAdmin ? 7 : 6} className="account-empty">Đang tải dữ liệu...</td>
               </tr>
             ) : accounts.length === 0 ? (
               <tr>
-                <td colSpan="6" className="account-empty">Không có tài khoản phù hợp.</td>
+                <td colSpan={isSuperAdmin ? 7 : 6} className="account-empty">Không có tài khoản phù hợp.</td>
               </tr>
             ) : (
               accounts.map((account) => {
@@ -348,7 +373,7 @@ export default function AccountManagement() {
                     </td>
                     <td>
                       <div className="role-list">
-                        {(account.roles || []).map((role) => (
+                        {(account.roles || []).filter(role => role !== "ADMIN" || !account.roles.includes("SUPER_ADMIN")).map((role) => (
                           <span key={role} className="role-badge">{roleLabel(role)}</span>
                         ))}
                       </div>
@@ -408,6 +433,12 @@ export default function AccountManagement() {
                         <span />
                       </label>
                     </td>
+                    {isSuperAdmin && <td>
+                      {isAdmin && !account.roles.includes("SUPER_ADMIN") && account.id !== viewer?.id && (
+                        <button type="button" className="account-delete-admin" disabled={savingId !== null}
+                          onClick={() => deleteAdmin(account)}>Xóa Admin</button>
+                      )}
+                    </td>}
                   </tr>
                 );
               })

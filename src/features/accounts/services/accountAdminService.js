@@ -26,6 +26,10 @@ import axiosClient from "@/shared/services/http/axiosClient";
  */
 
 const accountAdminService = {
+  deleteAdmin(accountId) {
+    return axiosClient.delete(`/admin/accounts/${accountId}`);
+  },
+
   /**
    * @param {{fullName?: string, email?: string, phone?: string, role?: string, page?: number, size?: number}} [options]
    * @returns {Promise<AdminAccountPage>}
