@@ -157,7 +157,7 @@ export default function PscCampaigns() {
     const feedback = await work();
     setStudents(await api.students(row.code)); setNote(feedback);
   });
-  const filtered = rows.filter(r => [r.name, r.school, r.code].some(value => value.toLowerCase().includes(query.trim().toLowerCase())));
+  const filtered = rows.filter(r => [r.name, r.school, r.code, r.short_code || ""].some(value => value.toLowerCase().includes(query.trim().toLowerCase())));
   return <main className="psc-admin"><div className="psc-head"><h1>{view === "list" ? "Chiến dịch thang đo" : row?.name || "Tạo chiến dịch"}</h1>
     <div><button onClick={reload} disabled={busy}>Tải lại</button>
     {view === "list" ? <button className="primary" disabled={busy || !forms.length} onClick={() => navigate("settings", null)}>Tạo chiến dịch</button>
@@ -166,10 +166,18 @@ export default function PscCampaigns() {
     {view === "list" ? <>
       <input aria-label="Tìm chiến dịch" placeholder="Tìm theo tên, trường hoặc mã" value={query} onChange={e => setQuery(e.target.value)} />
       <div className="psc-scroll"><table><thead><tr><th>Chiến dịch</th><th>Trường</th><th>Thời gian</th><th>Trạng thái</th></tr></thead>
-        <tbody>{filtered.map(r => <tr key={r.code}><td><button disabled={busy} onClick={() => navigate("settings", r)}>{r.name}</button><small>{r.code}</small></td>
+        <tbody>{filtered.map(r => <tr key={r.code}><td><button disabled={busy} onClick={() => navigate("settings", r)}>{r.name}</button><small>{r.short_code || r.code}</small></td>
           <td>{r.school}</td><td>{r.starts_on} – {r.ends_on}</td><td>{effectiveState(r)}</td></tr>)}</tbody></table></div>
       {!busy && !error && !filtered.length && <p>Chưa có chiến dịch phù hợp.</p>}</> : <>
-      {row && <><p>Mã chiến dịch <strong>{row.code}</strong> · {effectiveState(row)}</p>
+      {row && <><p>Mã chiến dịch <strong>{row.short_code || row.code}</strong>{" "}
+        <button type="button" onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(row.short_code || row.code);
+            setNote("Đã sao chép mã chiến dịch.");
+          } catch {
+            setNote("Hãy chọn mã chiến dịch và sao chép thủ công.");
+          }
+        }}>Sao chép mã</button> · {effectiveState(row)}</p>
         <div className="psc-tabs"><button aria-pressed={view === "settings"} disabled={busy} onClick={() => navigate("settings", row)}>Cấu hình</button>
           <button aria-pressed={view === "students"} disabled={busy} onClick={() => run(async () => {
             setStudents(await api.students(row.code)); setView("students");
