@@ -6,6 +6,7 @@ import authService from "@/features/auth/services/authService";
 
 const publicMenus = [
   { title: "Trang chủ", path: "/" },
+  { title: "Thư viện", path: "/library" },
   { title: "Về chúng tôi", path: "/about" },
   { title: "Tải ứng dụng", path: "/download" },
 ];

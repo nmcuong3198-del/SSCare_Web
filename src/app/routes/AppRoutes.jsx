@@ -1,3 +1,4 @@
+import Library from "@/features/library/Library";
 import PscCampaigns from "@/features/psc/pages/PscCampaigns";
 import ViolationReports from '@/features/reports/pages/ViolationReports';
 import OperationalReport from '@/features/reports/pages/OperationalReport';
@@ -29,6 +30,8 @@ export default function AppRoutes() {
 
       <Route element={<MainLayout />}>
         <Route path="/" element={<Home />} />
+        <Route path="/library" element={<Library />} />
+        <Route path="/library/:articleId" element={<Library />} />
         <Route path="/about" element={<About />} />
         <Route path="/download" element={<DownloadPage />} />
         <Route path="/privacy-policy" element={<PrivacyPolicy />} />

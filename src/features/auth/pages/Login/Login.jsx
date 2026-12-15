@@ -69,7 +69,9 @@ export default function Login() {
       // Role chỉ quyết định các tab/chức năng bổ sung được hiển thị và truy cập.
       authService.saveUser(authResponse, form.remember, form.username.trim());
 
-      navigate("/");
+      const back = location.state?.libraryReturn;
+      const target = typeof back === "string" && /^\/library(?:\/[a-fA-F0-9-]{36})?(?:\?.*)?$/.test(back) ? back : "/";
+      navigate(target);
       window.location.reload();
     } catch (error) {
       const connectionProblem = createConnectionError(error, "đăng nhập");
