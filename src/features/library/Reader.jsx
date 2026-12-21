@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { ArrowLeft, Clock, Share2, Star, CheckCircle2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { markdownToHtml } from "@/features/posts/utils/markdownEditor";
+import ArticleReport from "./ArticleReport";
 import { api, categories, message, imageUrl } from "./libraryApi";
 import { useResource, useSaved, useReading } from "./useLibrary";
 import { Cover, LoginLink, Save, Status } from "./parts";
@@ -173,6 +174,7 @@ export default function Reader({ id, member, reader }) {
                 {a.author?.credentials}
               </span>
               <Save article={a} saved={saved} member={member} full />
+              <ArticleReport article={a} member={member} full />
               {member ? (
                 <Share id={id} />
               ) : (

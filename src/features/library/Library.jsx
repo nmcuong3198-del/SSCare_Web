@@ -15,6 +15,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import auth from "@/features/auth/services/authService";
+import ArticleReport from "./ArticleReport";
 import { api, categories, matches, uuid } from "./libraryApi";
 import { useResource, useSaved, wasRead } from "./useLibrary";
 import Reader from "./Reader";
@@ -257,6 +258,7 @@ function Catalog({ member, reader }) {
                   </div>
                 </Link>
                 <Save article={a} saved={saved} member={member} />
+                <ArticleReport article={a} member={member} />
               </article>
             ))}
           </div>
