@@ -11,6 +11,7 @@ import { getApiErrorMessage } from "@/shared/utils/apiError";
 import "./AccountManagement.css";
 
 const PAGE_SIZE = 10;
+const AUTHOR_PROFILE_ENABLED = false;
 
 const ROLE_OPTIONS = [
   { value: "", label: "Tất cả vai trò" },
@@ -58,6 +59,7 @@ const roleLabel = (role) => {
 export default function AccountManagement() {
   const viewer = authService.getCurrentUser();
   const isSuperAdmin = viewer?.roles?.includes("SUPER_ADMIN") === true;
+  const columnCount = 5 + Number(isSuperAdmin) + Number(AUTHOR_PROFILE_ENABLED);
   const [listVersion, setListVersion] = useState(0);
   const [accounts, setAccounts] = useState(/** @type {AdminAccount[]} */ ([]));
   const [page, setPage] = useState(0);
@@ -342,7 +344,7 @@ export default function AccountManagement() {
               <th>Họ và Tên</th>
               <th>Liên hệ</th>
               <th>Vai trò hiện tại</th>
-              <th>Hồ sơ tác giả</th>
+              {AUTHOR_PROFILE_ENABLED && <th>Hồ sơ tác giả</th>}
               <th>Viết bài</th>
               <th>Quản lý thông báo</th>
               {isSuperAdmin && <th>Thao tác</th>}
@@ -351,11 +353,11 @@ export default function AccountManagement() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={isSuperAdmin ? 7 : 6} className="account-empty">Đang tải dữ liệu...</td>
+                <td colSpan={columnCount} className="account-empty">Đang tải dữ liệu...</td>
               </tr>
             ) : accounts.length === 0 ? (
               <tr>
-                <td colSpan={isSuperAdmin ? 7 : 6} className="account-empty">Không có tài khoản phù hợp.</td>
+                <td colSpan={columnCount} className="account-empty">Không có tài khoản phù hợp.</td>
               </tr>
             ) : (
               accounts.map((account) => {
@@ -378,31 +380,33 @@ export default function AccountManagement() {
                         ))}
                       </div>
                     </td>
-                    <td>
-                      <div className="author-profile-cell">
-                        <button
-                          type="button"
-                          className={`author-profile-button ${
-                            account.authorProfile?.verified ? "verified" : ""
-                          }`}
-                          onClick={() => setAuthorProfileAccount(account)}
-                        >
-                          {account.authorProfile?.verified ? <FaCheckCircle /> : <FaUserEdit />}
-                          <span>
-                            <strong>
-                              {account.authorProfile?.credentials
-                                ? "Cập nhật"
-                                : "Thiết lập"}
-                            </strong>
-                            <small>
-                              {account.authorProfile?.verified
-                                ? "Đã xác minh"
-                                : account.authorProfile?.credentials || "Chưa có chuyên môn"}
-                            </small>
-                          </span>
-                        </button>
-                      </div>
-                    </td>
+                    {AUTHOR_PROFILE_ENABLED && (
+                      <td>
+                        <div className="author-profile-cell">
+                          <button
+                            type="button"
+                            className={`author-profile-button ${
+                              account.authorProfile?.verified ? "verified" : ""
+                            }`}
+                            onClick={() => setAuthorProfileAccount(account)}
+                          >
+                            {account.authorProfile?.verified ? <FaCheckCircle /> : <FaUserEdit />}
+                            <span>
+                              <strong>
+                                {account.authorProfile?.credentials
+                                  ? "Cập nhật"
+                                  : "Thiết lập"}
+                              </strong>
+                              <small>
+                                {account.authorProfile?.verified
+                                  ? "Đã xác minh"
+                                  : account.authorProfile?.credentials || "Chưa có chuyên môn"}
+                              </small>
+                            </span>
+                          </button>
+                        </div>
+                      </td>
+                    )}
                     <td>
                       <label className="permission-switch">
                         <input
@@ -456,7 +460,7 @@ export default function AccountManagement() {
         disabled={loading}
       />
 
-      {authorProfileAccount && (
+      {AUTHOR_PROFILE_ENABLED && authorProfileAccount && (
         <AuthorProfileModal
           account={authorProfileAccount}
           saving={savingAuthorProfile}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowLeft, Clock, Share2, Star, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, Clock, Share2, Star } from "lucide-react";
 import toast from "react-hot-toast";
 import { markdownToHtml } from "@/features/posts/utils/markdownEditor";
 import ArticleReport from "./ArticleReport";
@@ -168,11 +168,7 @@ export default function Reader({ id, member, reader }) {
             </div>
             <h1>{a.title}</h1>
             <div className="lib-tools">
-              <span>
-                {a.author?.displayName || "SSCare"}{" "}
-                {a.author?.isVerified && <CheckCircle2 size={15} />}{" "}
-                {a.author?.credentials}
-              </span>
+              <span>{a.author?.displayName || "SSCare"}</span>
               <Save article={a} saved={saved} member={member} full />
               <ArticleReport article={a} member={member} full />
               {member ? (

@@ -251,7 +251,6 @@ function Catalog({ member, reader }) {
                     <div className="lib-meta lib-author">
                       <span>
                         {a.author?.displayName || "SSCare"}
-                        {a.author?.isVerified && <CheckCircle2 size={15} />}
                       </span>
                       <ArrowRight size={19} />
                     </div>
