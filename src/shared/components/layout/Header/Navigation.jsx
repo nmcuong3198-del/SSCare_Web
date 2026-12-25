@@ -12,6 +12,7 @@ const publicMenus = [
 ];
 
 const adminMenus = [
+  { title: "Duyệt chuyên gia và phân bổ", path: "/expert-admin" },
   { title: "Bài viết", path: "/posts" },
   { title: "Báo cáo", path: "/report" },
   { title: "Xử lý báo cáo vi phạm", path: "/violation-reports" },
@@ -79,6 +80,7 @@ function NavigationMenu({ pathname, onNavigate }) {
           </li>
         ))}
 
+        {user && <li><NavLink className="nav-link" to="/experts" onClick={handleNavigate}>Chuyên gia</NavLink></li>}
         {!isAdmin &&
           visibleRoleMenus.map((menu) => (
             <li key={menu.path}>

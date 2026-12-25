@@ -1,0 +1,511 @@
+import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
+import api from "@/shared/services/http/axiosClient";
+import "./experts.css";
+
+const root = "/v1/experts",
+  adminPath = "/admin/experts";
+const labels = {
+  name: "Họ tên",
+  email: "Email",
+  phone: "Điện thoại",
+  title: "Chức danh",
+  ages: "Nhóm tuổi tư vấn",
+  focus: "Lĩnh vực",
+  intro: "Giới thiệu",
+  experience: "Kinh nghiệm",
+  qualification: "Văn bằng / chứng chỉ",
+  issuer: "Đơn vị cấp",
+  year: "Năm cấp",
+  wants: "Đăng ký trả lời câu hỏi của phụ huynh",
+  online: "Đăng ký tư vấn trực tuyến qua SSCare",
+  topic: "Chủ đề",
+  secondary: "Chủ đề phụ",
+  relation: "Quan hệ",
+  age: "Nhóm tuổi",
+  sign: "Biểu hiện",
+  story: "Tình huống",
+  context: "Bối cảnh",
+  source: "Nguồn quan sát",
+  start: "Bắt đầu",
+  frequency: "Tần suất",
+  trend: "Diễn biến",
+  impact: "Ảnh hưởng",
+  attempt: "Gia đình đã thử",
+  result: "Kết quả",
+  need: "Nhu cầu",
+  safety: "Lo ngại an toàn",
+  author: "Người trả lời",
+  sent: "Lúc gửi",
+  text: "Nội dung",
+  direction: "Hướng tiếp theo",
+  clarify: "Câu hỏi làm rõ",
+  type: "Loại bổ sung",
+};
+const status = {
+  DRAFT: "Bản nháp",
+  PENDING: "Chờ duyệt",
+  APPROVED: "Đã duyệt",
+  RETURNED: "Cần bổ sung",
+  REJECTED: "Từ chối",
+  QUEUE: "Chờ phân bổ",
+  FIRST: "Chờ phản hồi lượt 1",
+  PARENT: "Chờ phụ huynh bổ sung",
+  SECOND: "Chờ phản hồi lượt 2",
+  CLOSED: "Đã đóng",
+};
+function Fields({ form }) {
+  return (
+    <dl>
+      {Object.entries(form || {})
+        .filter(([, v]) => v)
+        .map(([k, v]) => (
+          <div key={k}>
+            <dt>{labels[k]}</dt>
+            <dd>
+              {v === "on"
+                ? "Có"
+                : k === "sent"
+                  ? new Date(v).toLocaleString("vi-VN")
+                  : v}
+            </dd>
+          </div>
+        ))}
+    </dl>
+  );
+}
+async function download(path) {
+  try {
+    const file = await api.get(path, { responseType: "blob" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(file);
+    const first = new Uint8Array(await file.slice(0, 1).arrayBuffer())[0];
+    a.download =
+      "minh-chung." + (first === 37 ? "pdf" : first === 137 ? "png" : "jpg");
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  } catch {
+    toast.error("Không tải được minh chứng. Hãy tải lại trang.");
+  }
+}
+function Profile({ p, save }) {
+  const [preview, setPreview] = useState(null);
+  const form = p?.form || {};
+  const read = (e) => Object.fromEntries(new FormData(e));
+  async function submit(e) {
+    e.preventDefault();
+    const submit = e.nativeEvent.submitter?.value === "submit";
+    const data = read(e.currentTarget);
+    const upload = data.file;
+    delete data.file;
+    if (upload.size > 3145728) return toast.error("Minh chứng tối đa 3 MB");
+    if (submit && !upload.size && !p?.attached)
+      return toast.error("Vui lòng chọn minh chứng");
+    if (upload.size) {
+      const reader = new FileReader();
+      reader.onload = () =>
+        save(root + "/me", {
+          form: data,
+          file: String(reader.result).split(",")[1],
+          revision: p?.revision || 0,
+          submit,
+        });
+      reader.onerror = () => toast.error("Không đọc được tệp");
+      reader.readAsDataURL(upload);
+    } else
+      save(root + "/me", { form: data, revision: p?.revision || 0, submit });
+  }
+  return (
+    <article>
+      <h2>Hồ sơ chuyên gia · {status[p?.status || "DRAFT"]}</h2>
+      <p>
+        Gói miễn phí ·{" "}
+        {p?.active === false
+          ? "Đã tạm ngừng"
+          : "Thông tin liên hệ và tệp minh chứng chỉ dùng để xác minh."}
+      </p>
+      {p?.reason && <p>{p.reason}</p>}
+      {p?.attached && (
+        <button onClick={() => download(root + "/me/evidence/" + p.revision)}>
+          Tải minh chứng đã lưu
+        </button>
+      )}
+      {p?.status === "PENDING" ? (
+        <Fields form={form} />
+      ) : (
+        <form onSubmit={submit}>
+          <div className="exgrid">
+            {[
+              "name",
+              "title",
+              "ages",
+              "focus",
+              "intro",
+              "experience",
+              "email",
+              "phone",
+              "qualification",
+              "issuer",
+              "year",
+            ].map((k) => (
+              <label key={k}>
+                {labels[k]}
+                {k === "title" ? (
+                  <select name={k} defaultValue={form[k]}>
+                    <option>Nhà tham vấn tâm lý</option>
+                    <option>Chuyên gia tâm lý</option>
+                  </select>
+                ) : ["intro", "experience"].includes(k) ? (
+                  <textarea
+                    required
+                    name={k}
+                    maxLength={4000}
+                    defaultValue={form[k]}
+                  />
+                ) : (
+                  <input
+                    name={k}
+                    required
+                    maxLength={250}
+                    type={k === "email" ? "email" : "text"}
+                    defaultValue={form[k]}
+                  />
+                )}
+              </label>
+            ))}
+            <label>
+              Minh chứng PDF, PNG hoặc JPEG · tối đa 3 MB
+              <input name="file" type="file" accept=".pdf,.jpg,.jpeg,.png" />
+            </label>
+          </div>
+          {["wants", "online"].map((k) => (
+            <label key={k}>
+              <input
+                type="checkbox"
+                name={k}
+                defaultChecked={form[k] === "on"}
+              />{" "}
+              {labels[k]}
+            </label>
+          ))}
+          <button formNoValidate>Lưu nháp</button>
+          <button
+            type="button"
+            onClick={(e) => {
+              const values = read(e.currentTarget.form);
+              setPreview(
+                Object.fromEntries(
+                  [
+                    "name",
+                    "title",
+                    "ages",
+                    "focus",
+                    "intro",
+                    "experience",
+                    "qualification",
+                  ].map((k) => [k, values[k]]),
+                ),
+              );
+            }}
+          >
+            Xem trước hồ sơ công khai
+          </button>
+          <button value="submit" className="primary">
+            Gửi duyệt
+          </button>
+          {preview && (
+            <section>
+              <h3>Bản xem trước</h3>
+              <Fields form={preview} />
+            </section>
+          )}
+        </form>
+      )}
+    </article>
+  );
+}
+function Review({ p, save }) {
+  const [reason, setReason] = useState("");
+  const act = (action, title, needs = false) => (
+    <button
+      disabled={needs && !reason.trim()}
+      onClick={() => {
+        if (window.confirm(title + " · " + p.form.name + "?"))
+          save(adminPath + "/" + p.id, {
+            revision: p.revision,
+            action,
+            reason: needs ? reason.trim() : null,
+          });
+      }}
+    >
+      {title}
+    </button>
+  );
+  return (
+    <article>
+      <details>
+        <summary>
+          {p.form.name || "Chưa đặt tên"} · {status[p.status]}{" "}
+          {p.active ? "" : " · Tạm ngừng"}
+        </summary>
+        <Fields form={p.form} />
+        {p.attached && (
+          <button
+            onClick={() =>
+              download(adminPath + "/" + p.id + "/evidence/" + p.revision)
+            }
+          >
+            Tải minh chứng
+          </button>
+        )}
+        <p>{p.reason}</p>
+        <textarea
+          placeholder="Mục cần sửa và lý do"
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+        />
+        {p.status === "PENDING" && (
+          <>
+            {act("APPROVED", "Duyệt")}
+            {act("RETURNED", "Yêu cầu bổ sung", true)}
+            {act("REJECTED", "Từ chối", true)}
+          </>
+        )}
+        {p.approved && (
+          <>
+            <p>Bản công khai · {p.public_name}</p>
+            {p.active &&
+              act(
+                p.intake ? "DISABLE" : "ENABLE",
+                p.intake ? "Tắt nhận câu hỏi" : "Bật nhận câu hỏi",
+              )}
+            {act(
+              p.active ? "PAUSE" : "RESUME",
+              p.active ? "Tạm ngừng" : "Khôi phục",
+              p.active,
+            )}
+          </>
+        )}
+      </details>
+    </article>
+  );
+}
+function Ticket({ q, save }) {
+  return (
+    <article>
+      <h3>
+        {q.form.sign} · {status[q.stage]}
+      </h3>
+      <Fields form={q.form} />
+      {q.first_reply && (
+        <>
+          <h4>Phản hồi lượt 1</h4>
+          <Fields form={q.first_reply} />
+        </>
+      )}
+      {q.follow_up && (
+        <>
+          <h4>Bổ sung</h4>
+          <Fields form={q.follow_up} />
+        </>
+      )}
+      {q.second_reply && <Fields form={q.second_reply} />}
+      {["FIRST", "SECOND"].includes(q.stage) && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            save(root + "/inbox/" + q.id, {
+              revision: q.revision,
+              form: Object.fromEntries(new FormData(e.currentTarget)),
+              draft: e.nativeEvent.submitter?.value === "draft",
+            });
+          }}
+        >
+          <label>
+            Nội dung tư vấn
+            <textarea name="text" required defaultValue={q.draft?.text} />
+          </label>
+          <label>
+            Hướng tiếp theo
+            <input
+              name="direction"
+              required
+              defaultValue={q.draft?.direction}
+            />
+          </label>
+          {q.stage === "FIRST" && (
+            <label>
+              Câu hỏi cần làm rõ (nếu có)
+              <input name="clarify" defaultValue={q.draft?.clarify} />
+            </label>
+          )}
+          <button formNoValidate value="draft">
+            Lưu nháp
+          </button>
+          <button className="primary">Gửi phản hồi</button>
+        </form>
+      )}
+    </article>
+  );
+}
+export default function Experts({ admin = false }) {
+  const [second, setSecond] = useState(false),
+    [reload, setReload] = useState(0),
+    [data, setData] = useState(null),
+    [busy, setBusy] = useState(false),
+    [filter, setFilter] = useState("");
+  useEffect(() => {
+    let live = true;
+    Promise.all([
+      api.get(admin ? adminPath : root + "/me"),
+      api.get(admin ? adminPath + "/queue" : root + "/inbox"),
+    ])
+      .then(([profiles, items]) => {
+        if (live) setData({ profiles, items });
+      })
+      .catch(() => {
+        if (live) setData({ error: true });
+      });
+    return () => {
+      live = false;
+    };
+  }, [admin, reload]);
+  async function save(url, body) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await api.post(url, body);
+      toast.success("Đã lưu");
+      setReload((v) => v + 1);
+    } catch (e) {
+      toast.error(
+        e.response?.data?.detail ||
+          e.response?.data?.message ||
+          "Không lưu được. Kiểm tra thông tin và tải lại.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  const profiles = data?.profiles || [],
+    items = data?.items || [];
+  return (
+    <main className="experts">
+      <h1>{admin ? "Quản trị chuyên gia" : "Chuyên gia"}</h1>
+      <button
+        className={!second ? "primary" : ""}
+        onClick={() => {
+          setSecond(false);
+          setFilter("");
+        }}
+      >
+        {admin ? "Duyệt hồ sơ" : "Hồ sơ của tôi"}
+      </button>
+      <button
+        className={second ? "primary" : ""}
+        onClick={() => {
+          setSecond(true);
+          setFilter("");
+        }}
+      >
+        {admin ? "Phân bổ câu hỏi" : "Hỏi đáp"} ({items.length})
+      </button>
+      <button onClick={() => setReload((v) => v + 1)}>Tải lại</button>
+      {!data ? (
+        <p>Đang tải…</p>
+      ) : data.error ? (
+        <p>Không tải được dữ liệu. Vui lòng thử lại.</p>
+      ) : (
+        <fieldset disabled={busy}>
+          {(admin || second) && (
+            <input
+              type="search"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value.toLowerCase())}
+              placeholder="Tìm theo tên, chủ đề hoặc trạng thái"
+            />
+          )}
+          {!second ? (
+            admin ? (
+              profiles
+                .filter((p) => p.status !== "DRAFT" || p.approved)
+                .filter((p) =>
+                  [p.form.name, p.form.email, p.form.phone, status[p.status]]
+                    .join(" ")
+                    .toLowerCase()
+                    .includes(filter),
+                )
+                .map((p) => (
+                  <Review key={p.id + p.revision} p={p} save={save} />
+                ))
+            ) : (
+              <Profile
+                p={profiles[0]}
+                key={profiles[0]?.revision}
+                save={save}
+              />
+            )
+          ) : items.length === 0 ? (
+            <p>Chưa có câu hỏi.</p>
+          ) : (
+            items
+              .filter((q) =>
+                [q.sign, q.topic, q.form?.topic, q.form?.sign, status[q.stage]]
+                  .join(" ")
+                  .toLowerCase()
+                  .includes(filter),
+              )
+              .map((q) =>
+                admin ? (
+                  <article key={q.id + q.revision}>
+                    <h3>
+                      {q.topic} · {q.sign}
+                    </h3>
+                    <p>
+                      {status[q.stage]} · Lo ngại an toàn: {q.safety}
+                    </p>
+                    <p>
+                      Phụ trách ·{" "}
+                      {profiles.find((p) => p.id === q.expert)?.public_name ||
+                        "Chờ phân bổ"}
+                    </p>
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        save(adminPath + "/queue/" + q.id, {
+                          revision: q.revision,
+                          expert: new FormData(e.currentTarget).get("expert"),
+                        });
+                      }}
+                    >
+                      <select required name="expert">
+                        <option value="">Chọn chuyên gia</option>
+                        {profiles
+                          .filter(
+                            (p) =>
+                              p.approved &&
+                              p.active &&
+                              p.intake &&
+                              p.id !== q.expert,
+                          )
+                          .map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.public_name}
+                            </option>
+                          ))}
+                      </select>
+                      <button className="primary">
+                        {q.expert ? "Gán lại" : "Phân bổ"}
+                      </button>
+                    </form>
+                  </article>
+                ) : (
+                  <Ticket key={q.id + q.revision} q={q} save={save} />
+                ),
+              )
+          )}
+        </fieldset>
+      )}
+    </main>
+  );
+}

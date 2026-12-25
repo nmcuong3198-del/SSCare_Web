@@ -1,0 +1,73 @@
+.experts {
+  max-width: 1020px;
+  margin: 32px auto;
+  padding: 18px;
+  color: #173958;
+  overflow-wrap: anywhere;
+}
+.experts article {
+  background: white;
+  padding: 22px;
+  border: 1px solid #d7e5ef;
+  border-radius: 16px;
+  margin: 16px 0;
+}
+.experts fieldset {
+  border: none;
+  min-width: 0;
+  padding: 12px 0;
+}
+.experts .exgrid,
+.experts dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(285px, 100%), 1fr));
+  gap: 14px;
+}
+.experts dd {
+  margin: 3px 0;
+  white-space: pre-wrap;
+}
+.experts dt {
+  color: #587289;
+  font-size: 14px;
+}
+.experts button,
+.experts summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.experts button {
+  border: 0;
+  border-radius: 10px;
+  margin: 6px 8px 6px 0;
+  padding: 11px 14px;
+  background: #e7f1fa;
+  color: #10548b;
+}
+.experts button.primary {
+  background: #086bad;
+  color: white;
+}
+.experts button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.experts label {
+  display: block;
+  margin: 10px 0;
+}
+.experts input:not([type="checkbox"]),
+.experts textarea,
+.experts select {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #b8cddd;
+  border-radius: 8px;
+  font: inherit;
+  margin: 5px 0;
+}
+.experts textarea {
+  min-height: 90px;
+}

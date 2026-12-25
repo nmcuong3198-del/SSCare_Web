@@ -1,3 +1,4 @@
+import Experts from "@/features/experts/Experts";
 import Library from "@/features/library/Library";
 import PscCampaigns from "@/features/psc/pages/PscCampaigns";
 import ViolationReports from '@/features/reports/pages/ViolationReports';
@@ -38,6 +39,7 @@ export default function AppRoutes() {
         <Route path="/terms-of-use" element={<TermsOfUse />} />
 
         <Route element={<ProtectedRoute />}>
+          <Route path="/experts" element={<Experts />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/settings" element={<Profile />} />
         </Route>
@@ -55,6 +57,7 @@ export default function AppRoutes() {
         </Route>
 
         <Route element={<ProtectedRoute roles={["ADMIN"]} />}>
+          <Route path="/expert-admin" element={<Experts admin />} />
           <Route path="/psc-campaigns" element={<PscCampaigns />} />
           <Route path="/violation-reports" element={<ViolationReports />} />
           <Route path="/report" element={<OperationalReport />} />
