@@ -1,3 +1,4 @@
+import ExpertPanel from "./ExpertPanel";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import api from "@/shared/services/http/axiosClient";
@@ -230,7 +231,17 @@ function Review({ p, save }) {
     <button
       disabled={needs && !reason.trim()}
       onClick={() => {
-        if (window.confirm(title + " · " + p.form.name + "?"))
+        if (
+          window.confirm(
+            title +
+              " · " +
+              p.form.name +
+              (action === "PAUSE"
+                ? " · Số hồ sơ bị ảnh hưởng " + p.affected
+                : "") +
+              "?",
+          )
+        )
           save(adminPath + "/" + p.id, {
             revision: p.revision,
             action,
@@ -391,6 +402,7 @@ export default function Experts({ admin = false }) {
     items = data?.items || [];
   return (
     <main className="experts">
+      <ExpertPanel key={String(admin)} admin={admin} />
       <h1>{admin ? "Quản trị chuyên gia" : "Chuyên gia"}</h1>
       <button
         className={!second ? "primary" : ""}

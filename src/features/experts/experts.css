@@ -71,3 +71,34 @@
 .experts textarea {
   min-height: 90px;
 }
+.experts .carebar {
+  float: right;
+}
+.experts dialog {
+  border: 0;
+  border-radius: 18px;
+  padding: 18px;
+  width: min(760px, 92vw);
+  max-height: 86vh;
+  box-sizing: border-box;
+  background: #f5f9fc;
+  color: inherit;
+}
+.experts dialog::backdrop {
+  background: rgba(11, 37, 66, 0.48);
+}
+.experts .carehead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.experts .carehead h2 {
+  flex: 1;
+  min-width: 160px;
+}
+@media (max-width: 780px) {
+  .experts .carebar {
+    float: none;
+  }
+}
