@@ -1,3 +1,4 @@
+import Materials from "./Materials";
 import Breathing from "./Breathing";
 import CaseReport from "./CaseReport";
 import ScaleOrders from "./ScaleOrders";
@@ -16,6 +17,7 @@ const names = {
   TASK: "Hành động",
 };
 const labels = {
+  material: "Mã phiên bản tài liệu",
   exercise: "Bài thở (mã phiên bản)",
   flag: "Phân loại",
   reason: "Lý do cần lưu ý",
@@ -192,7 +194,25 @@ function Editor({ item, commit, cancel }) {
       {item.kind === "TASK" && !changing && !preview && (
         <Breathing
           value={body.exercise}
-          onPick={(id) => change("exercise", id)}
+          onPick={(id) =>
+            set((old) => ({
+              ...old,
+              exercise: id,
+              material: id ? "" : old.material,
+            }))
+          }
+        />
+      )}
+      {item.kind === "TASK" && !changing && !preview && (
+        <Materials
+          value={body.material}
+          onPick={(id) =>
+            set((old) => ({
+              ...old,
+              material: id,
+              exercise: id ? "" : old.exercise,
+            }))
+          }
         />
       )}
       {preview ? (

@@ -1,3 +1,4 @@
+import Materials from "./Materials";
 import Breathing from "./Breathing";
 import ScaleLicenses from "./ScaleLicenses";
 import CaseWorkspace from "./CaseWorkspace";
@@ -414,6 +415,11 @@ export default function Experts({ admin = false }) {
       />
       <h1>{admin ? "Quản trị chuyên gia" : "Chuyên gia"}</h1>
       {!workspace && !second && <Breathing admin={admin} />}
+      {!workspace &&
+        !second &&
+        (admin || (profiles[0]?.approved && profiles[0]?.active)) && (
+          <Materials key={admin ? "review" : "shelf"} admin={admin} />
+        )}
       {!workspace && !second && (
         <ScaleLicenses
           key={admin ? "admin-scales" : "my-scales"}

@@ -1,0 +1,7 @@
+.materialShelf { margin:12px 0; color:#183859 }
+.materialShelf fieldset {border:1px solid #cfe1f0;border-radius:16px;padding:14px;min-width:0}
+.materialShelf iframe {display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:12px;margin:14px 0}
+.materialShelf iframe[src^="blob:"] {height:65vh}
+.materialShelf label { display:block;margin:12px 0;font-weight:600 }
+.materialShelf input[type="checkbox"] {width:auto;min-width:auto}
+.materialShelf article {overflow-wrap:anywhere}

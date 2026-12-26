@@ -1,0 +1,360 @@
+import { useState, useRef, useEffect } from "react";
+import api from "@/shared/services/http/axiosClient";
+import toast from "react-hot-toast";
+import "./materials.css";
+
+const labels = {
+  DRAFT: "Nháp",
+  PENDING: "Chờ duyệt",
+  MORE: "Cần sửa",
+  REJECTED: "Từ chối",
+  APPROVED: "Đã duyệt",
+  REVOKED: "Thu hồi",
+};
+const time = (v) =>
+  new Date(v).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+function Preview({ row, path }) {
+  const [open, show] = useState(false),
+    [pdf, set] = useState(null);
+  useEffect(() => {
+    if (!open || row.video) return;
+    let live = true,
+      href;
+    api
+      .get(path + "/" + row.id + "/pdf", { responseType: "blob" })
+      .then((blob) => {
+        if (live) {
+          href = URL.createObjectURL(blob);
+          set(href);
+        }
+      })
+      .catch(() => {
+        if (live) toast.error("Không mở được tài liệu.");
+      });
+    return () => {
+      live = false;
+      if (href) URL.revokeObjectURL(href);
+    };
+  }, [open, path, row.id, row.video]);
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => {
+          set(null);
+          show(!open);
+        }}
+      >
+        {open ? "Đóng xem trước" : "Xem trước tài liệu"}
+      </button>
+      {open &&
+        (row.video ? (
+          <iframe
+            title={row.title}
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+            src={"https://www.youtube-nocookie.com/embed/" + row.video}
+          />
+        ) : pdf ? (
+          <>
+            <iframe title={row.title} src={pdf} />
+            <a href={pdf} download="practice.pdf">
+              Tải PDF
+            </a>
+          </>
+        ) : (
+          <p>Đang mở PDF…</p>
+        ))}
+    </div>
+  );
+}
+function Draft({ previous, save, cancel }) {
+  const [video, choose] = useState(previous ? !!previous.video : true);
+  const key = useRef(null);
+  function submit(e) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const file = f.get("file");
+    if (file?.size > 8388608) {
+      toast.error("Tệp vượt quá 8 MiB.");
+      return;
+    }
+    key.current ??= crypto.randomUUID();
+    const body = new FormData();
+    const command = {
+      id: key.current,
+      previous: previous?.id,
+      shared: f.has("shared"),
+    };
+    for (const k of ["title", "audience", "source", "instruction", "video"])
+      command[k] = f.get(k)?.trim() || "";
+    body.set("command", JSON.stringify(command));
+    if (file?.size) body.set("file", file);
+    save("", body);
+  }
+  return (
+    <form
+      onSubmit={submit}
+      onChange={() => {
+        key.current = null;
+      }}
+    >
+      <h3>{previous ? "Tạo phiên bản mới" : "Thêm tài liệu"}</h3>
+      {Object.entries({
+        title: "Tên tài liệu",
+        audience: "Đối tượng",
+        source: "Nguồn",
+        instruction: "Mô tả và hướng dẫn",
+      }).map(([name, label]) => (
+        <label key={name}>
+          {label}
+          <textarea
+            name={name}
+            required
+            maxLength={2000}
+            defaultValue={previous?.[name] || ""}
+          />
+        </label>
+      ))}
+      <label>
+        Loại tài liệu
+        <select
+          value={video ? "VIDEO" : "PDF"}
+          onChange={(e) => choose(e.target.value === "VIDEO")}
+        >
+          <option value="VIDEO">Video YouTube</option>
+          <option>PDF</option>
+        </select>
+      </label>
+      {video ? (
+        <label>
+          Đường dẫn YouTube
+          <input
+            type="url"
+            name="video"
+            required
+            placeholder="https://www.youtube.com/watch?v=..."
+            defaultValue={
+              previous?.video ? "https://youtu.be/" + previous.video : ""
+            }
+          />
+        </label>
+      ) : (
+        <label>
+          PDF tối đa 8 MiB{" "}
+          {previous && !previous.video && "· Để trống để giữ tệp cũ"}
+          <input
+            type="file"
+            name="file"
+            required={!previous || !!previous.video}
+            accept="application/pdf"
+          />
+        </label>
+      )}
+      <label>
+        <input
+          type="checkbox"
+          name="shared"
+          defaultChecked={!!previous?.shared}
+        />{" "}
+        Dùng chung với các chuyên gia khác sau khi duyệt
+      </label>
+      <button className="primary" type="submit">
+        Lưu nháp tài liệu
+      </button>
+      <button type="button" onClick={cancel}>
+        Hủy
+      </button>
+    </form>
+  );
+}
+export default function Materials({ admin = false, value, onPick }) {
+  const path = admin ? "/admin/experts/materials" : "/v1/experts/materials";
+  const [rows, set] = useState(null),
+    [editing, edit] = useState(false),
+    [busy, wait] = useState(false),
+    [query, search] = useState("");
+  async function load() {
+    wait(true);
+    try {
+      set(await api.get(path));
+    } catch {
+      set(null);
+      toast.error("Không tải được tài liệu. Kiểm tra quyền chuyên gia.");
+    } finally {
+      wait(false);
+    }
+  }
+  async function save(suffix, body) {
+    if (busy) return;
+    wait(true);
+    try {
+      await api.post(path + suffix, body);
+      edit(false);
+      toast.success("Đã cập nhật tài liệu.");
+      await load();
+    } catch {
+      toast.error(
+        "Kiểm tra nội dung, định dạng tệp hoặc tải lại phiên bản mới nhất.",
+      );
+      wait(false);
+    }
+  }
+  function decide(e, r) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget),
+      action = f.get("action"),
+      reason = f.get("reason").trim();
+    if (
+      !reason ||
+      !window.confirm(
+        labels[action] + " · " + r.title + " · v" + r.version + "?",
+      )
+    )
+      return;
+    save("/" + r.id, { version: r.version, action, reason });
+  }
+  const list = (rows || []).filter(
+    (r) =>
+      (!onPick || r.assignable) &&
+      [r.title, r.author_name, r.audience]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.toLowerCase()),
+  );
+  return (
+    <section className="materialShelf">
+      <button type="button" disabled={busy} onClick={load}>
+        {admin
+          ? "Duyệt tài liệu thực hành"
+          : onPick
+            ? "Chọn video hoặc PDF"
+            : "Kho video và PDF"}
+      </button>
+      {onPick && value && (
+        <button type="button" onClick={() => onPick("")}>
+          Bỏ tài liệu đã chọn
+        </button>
+      )}
+      {rows && (
+        <fieldset disabled={busy}>
+          <button type="button" onClick={() => set(null)}>
+            Thu gọn kho
+          </button>
+          {!admin && !onPick && editing === false && (
+            <button
+              type="button"
+              className="primary"
+              onClick={() => edit(null)}
+            >
+              Thêm tài liệu
+            </button>
+          )}
+          {editing !== false ? (
+            <Draft previous={editing} save={save} cancel={() => edit(false)} />
+          ) : (
+            <>
+              <input
+                type="search"
+                placeholder="Tên, tác giả hoặc đối tượng"
+                value={query}
+                onChange={(e) => search(e.target.value)}
+              />
+              {!list.length && <p>Chưa có tài liệu phù hợp.</p>}
+              {list.map((r) => (
+                <article key={r.id + r.state}>
+                  <h3>
+                    {r.title} · v{r.version} · {labels[r.state]}
+                  </h3>
+                  <p>
+                    {r.author_name} · {r.shared ? "Dùng chung" : "Riêng"} ·{" "}
+                    {r.video ? "YouTube" : "PDF"} ·{" "}
+                    {time(r.submitted || r.created)}
+                  </p>
+                  <p>Đối tượng · {r.audience}</p>
+                  <p>Nguồn · {r.source}</p>
+                  <p>{r.instruction}</p>
+                  {r.reason && (
+                    <p>
+                      {time(r.reviewed)} · {r.reason}
+                    </p>
+                  )}
+                  {admin && r.version > 1 && (
+                    <details>
+                      <summary>Lịch sử xét duyệt</summary>
+                      {rows
+                        .filter(
+                          (x) => x.series === r.series && x.version < r.version,
+                        )
+                        .map((x) => (
+                          <p key={x.id}>
+                            v{x.version} · {labels[x.state]} · {x.reason}
+                          </p>
+                        ))}
+                    </details>
+                  )}
+                  <Preview row={r} path={path} />
+                  {onPick ? (
+                    <button
+                      type="button"
+                      className="primary"
+                      onClick={() => onPick(r.id)}
+                    >
+                      {value === r.id ? "Đang chọn" : "Gắn tài liệu"}
+                    </button>
+                  ) : admin ? (
+                    ["PENDING", "APPROVED"].includes(r.state) && (
+                      <form onSubmit={(e) => decide(e, r)}>
+                        <select name="action" required defaultValue="">
+                          <option value="">Quyết định</option>
+                          {(r.state === "PENDING"
+                            ? ["APPROVED", "MORE", "REJECTED"]
+                            : ["REVOKED"]
+                          ).map((op) => (
+                            <option value={op} key={op}>
+                              {labels[op]}
+                            </option>
+                          ))}
+                        </select>
+                        <textarea
+                          name="reason"
+                          placeholder="Lý do"
+                          maxLength={1000}
+                          required
+                        />
+                        <button type="submit">Xác nhận duyệt tài liệu</button>
+                      </form>
+                    )
+                  ) : (
+                    r.mine &&
+                    r.latest &&
+                    r.state !== "PENDING" && (
+                      <>
+                        <button type="button" onClick={() => edit(r)}>
+                          Sửa thành phiên bản mới
+                        </button>
+                        {r.state === "DRAFT" && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              save(
+                                "/" + r.id + "/submit?version=" + r.version,
+                                {},
+                              )
+                            }
+                          >
+                            Gửi duyệt tài liệu
+                          </button>
+                        )}
+                      </>
+                    )
+                  )}
+                </article>
+              ))}
+            </>
+          )}
+        </fieldset>
+      )}
+    </section>
+  );
+}
