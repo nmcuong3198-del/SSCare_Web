@@ -1,4 +1,5 @@
-import { useEffect, useState, useRef } from "react";
+import CaseExchange from "./CaseExchange";
+import { useEffect, useState } from "react";
 import api from "@/shared/services/http/axiosClient";
 import toast from "react-hot-toast";
 import "./casework.css";
@@ -107,7 +108,13 @@ const statuses = {
   PART: "Làm một phần",
   NO: "Chưa làm",
 };
-const tabNames = ["Tổng quan ca", "Diễn biến", "Kế hoạch", "Lượt và lịch sử"];
+const tabNames = [
+  "Tổng quan ca",
+  "Diễn biến",
+  "Kế hoạch",
+  "Lượt và lịch sử",
+  "Trao đổi và quan sát",
+];
 const stamp = (d) =>
   new Date(d).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
 const weekday = (n) => (n === 7 ? "CN" : "T" + (n + 1));
@@ -437,6 +444,7 @@ function CaseDetail({ detail, tab, setTab, refresh }) {
               {list("PLAN").map(record)}
             </>
           )}
+          {tab === 4 && <CaseExchange key={info.id} episode={info.id} />}
           {tab === 3 && (
             <>
               <h3>Lượt có kết quả trong kỳ được chia sẻ</h3>
@@ -513,19 +521,18 @@ export default function CaseWorkspace({ onQuestions, onInvites }) {
     [query, search] = useState(""),
     [flag, filter] = useState(""),
     [key, reload] = useState(0);
-  const version = useRef(0);
   useEffect(() => {
-    const token = ++version.current;
+    let live = true;
     api
       .get(root + (selected ? "/work/" + selected : "/dashboard"))
       .then((data) => {
-        if (version.current === token) setView(data);
+        if (live) setView(data);
       })
       .catch(() => {
-        if (version.current === token) setView(false);
+        if (live) setView(false);
       });
     return () => {
-      version.current++;
+      live = false;
     };
   }, [selected, key]);
   function go(id = "", index = 0) {
@@ -536,7 +543,8 @@ export default function CaseWorkspace({ onQuestions, onInvites }) {
   }
   const rows = view?.cases || [];
   const total = rows.reduce(
-    (n, r) => n + r.drafts + (r.stage === "WAIT_PLAN" ? 1 : 0),
+    (n, r) =>
+      n + (r.waiting || 0) + r.drafts + (r.stage === "WAIT_PLAN" ? 1 : 0),
     0,
   );
   const visible = rows.filter(
@@ -622,6 +630,11 @@ export default function CaseWorkspace({ onQuestions, onInvites }) {
                   ? r.appointment.replace("T", " ")
                   : "Chưa ghi lịch"}
               </p>
+              {!!r.waiting && (
+                <button onClick={() => go(r.id, 4)}>
+                  {r.waiting} tệp chờ xem
+                </button>
+              )}
               <button className="primary" onClick={() => go(r.id)}>
                 Xem chi tiết
               </button>
