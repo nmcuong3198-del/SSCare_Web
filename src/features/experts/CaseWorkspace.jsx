@@ -1,3 +1,6 @@
+import Breathing from "./Breathing";
+import CaseReport from "./CaseReport";
+import ScaleOrders from "./ScaleOrders";
 import CaseExchange from "./CaseExchange";
 import { useEffect, useState } from "react";
 import api from "@/shared/services/http/axiosClient";
@@ -13,6 +16,7 @@ const names = {
   TASK: "Hành động",
 };
 const labels = {
+  exercise: "Bài thở (mã phiên bản)",
   flag: "Phân loại",
   reason: "Lý do cần lưu ý",
   alias: "Tên gọi khác",
@@ -114,6 +118,7 @@ const tabNames = [
   "Kế hoạch",
   "Lượt và lịch sử",
   "Trao đổi và quan sát",
+  "Báo cáo",
 ];
 const stamp = (d) =>
   new Date(d).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
@@ -183,6 +188,12 @@ function Editor({ item, commit, cancel }) {
           Lượt đã ghi kết quả được giữ nguyên. Lượt chưa thực hiện từ ngày mới
           sẽ được thay thế.
         </p>
+      )}
+      {item.kind === "TASK" && !changing && !preview && (
+        <Breathing
+          value={body.exercise}
+          onPick={(id) => change("exercise", id)}
+        />
       )}
       {preview ? (
         <Summary body={cleaned} />
@@ -303,7 +314,7 @@ function Editor({ item, commit, cancel }) {
     </form>
   );
 }
-function CaseDetail({ detail, tab, setTab, refresh }) {
+function CaseDetail({ detail, tab, setTab, refresh, period, onPeriod }) {
   const [editing, edit] = useState(null),
     [busy, wait] = useState(false);
   const info = detail.case;
@@ -371,6 +382,34 @@ function CaseDetail({ detail, tab, setTab, refresh }) {
         )}
         {r.kind === "PLAN" && r.state === "LIVE" && (
           <>
+            {info.groups_allowed.includes("CHECKIN") && (
+              <details>
+                <summary>Đổi tiêu chí quan sát</summary>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const criteria = new FormData(e.currentTarget)
+                      .get("criteria")
+                      .trim();
+                    if (
+                      criteria &&
+                      window.confirm(
+                        "Áp dụng từ hôm nay và giữ nguyên các quan sát đã lưu?",
+                      )
+                    )
+                      commit("CRITERION", { ...r, body: { criteria } });
+                  }}
+                >
+                  <textarea
+                    required
+                    maxLength={1000}
+                    name="criteria"
+                    defaultValue={r.body.criteria || ""}
+                  />
+                  <button type="submit">Phát hành tiêu chí mới</button>
+                </form>
+              </details>
+            )}
             {canAssign ? (
               <button
                 onClick={() => begin("TASK", { start: r.body.effective }, r.id)}
@@ -442,7 +481,16 @@ function CaseDetail({ detail, tab, setTab, refresh }) {
             <>
               <button onClick={() => begin("PLAN")}>Thêm kế hoạch</button>
               {list("PLAN").map(record)}
+              <ScaleOrders key={info.id} episode={info.id} />
             </>
+          )}
+          {tab === 5 && (
+            <CaseReport
+              info={info}
+              key={info.id}
+              period={period}
+              onPeriod={onPeriod}
+            />
           )}
           {tab === 4 && <CaseExchange key={info.id} episode={info.id} />}
           {tab === 3 && (
@@ -515,6 +563,7 @@ function CaseDetail({ detail, tab, setTab, refresh }) {
 }
 
 export default function CaseWorkspace({ onQuestions, onInvites }) {
+  const [period, onPeriod] = useState(null);
   const [view, setView] = useState(null),
     [selected, select] = useState(""),
     [tab, setTab] = useState(0),
@@ -544,7 +593,11 @@ export default function CaseWorkspace({ onQuestions, onInvites }) {
   const rows = view?.cases || [];
   const total = rows.reduce(
     (n, r) =>
-      n + (r.waiting || 0) + r.drafts + (r.stage === "WAIT_PLAN" ? 1 : 0),
+      n +
+      (r.newScales || 0) +
+      (r.waiting || 0) +
+      r.drafts +
+      (r.stage === "WAIT_PLAN" ? 1 : 0),
     0,
   );
   const visible = rows.filter(
@@ -565,6 +618,8 @@ export default function CaseWorkspace({ onQuestions, onInvites }) {
         <p>Đang tải…</p>
       ) : selected ? (
         <CaseDetail
+          period={period}
+          onPeriod={onPeriod}
           detail={view}
           tab={tab}
           setTab={setTab}
@@ -630,6 +685,11 @@ export default function CaseWorkspace({ onQuestions, onInvites }) {
                   ? r.appointment.replace("T", " ")
                   : "Chưa ghi lịch"}
               </p>
+              {!!r.newScales && (
+                <button onClick={() => go(r.id, 2)}>
+                  {r.newScales} kết quả thang đo mới
+                </button>
+              )}
               {!!r.waiting && (
                 <button onClick={() => go(r.id, 4)}>
                   {r.waiting} tệp chờ xem
@@ -639,6 +699,7 @@ export default function CaseWorkspace({ onQuestions, onInvites }) {
                 Xem chi tiết
               </button>
               <button onClick={() => go(r.id, 1)}>Diễn biến</button>
+              <button onClick={() => go(r.id, 5)}>Báo cáo</button>
               <button onClick={() => go(r.id, 2)}>Kế hoạch</button>
             </article>
           ))}

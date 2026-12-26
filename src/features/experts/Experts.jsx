@@ -1,3 +1,5 @@
+import Breathing from "./Breathing";
+import ScaleLicenses from "./ScaleLicenses";
 import CaseWorkspace from "./CaseWorkspace";
 import ExpertPanel from "./ExpertPanel";
 import { useEffect, useState, useRef } from "react";
@@ -411,6 +413,13 @@ export default function Experts({ admin = false }) {
         admin={admin}
       />
       <h1>{admin ? "Quản trị chuyên gia" : "Chuyên gia"}</h1>
+      {!workspace && !second && <Breathing admin={admin} />}
+      {!workspace && !second && (
+        <ScaleLicenses
+          key={admin ? "admin-scales" : "my-scales"}
+          admin={admin}
+        />
+      )}
       <button
         className={!workspace && !second ? "primary" : ""}
         onClick={() => {
