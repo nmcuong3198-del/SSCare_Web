@@ -1,5 +1,6 @@
+import CaseWorkspace from "./CaseWorkspace";
 import ExpertPanel from "./ExpertPanel";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import toast from "react-hot-toast";
 import api from "@/shared/services/http/axiosClient";
 import "./experts.css";
@@ -360,6 +361,8 @@ function Ticket({ q, save }) {
   );
 }
 export default function Experts({ admin = false }) {
+  const inviteButton = useRef(null);
+  const [workspace, showWorkspace] = useState(false);
   const [second, setSecond] = useState(false),
     [reload, setReload] = useState(0),
     [data, setData] = useState(null),
@@ -402,11 +405,16 @@ export default function Experts({ admin = false }) {
     items = data?.items || [];
   return (
     <main className="experts">
-      <ExpertPanel key={String(admin)} admin={admin} />
+      <ExpertPanel
+        inviteButton={inviteButton}
+        key={String(admin)}
+        admin={admin}
+      />
       <h1>{admin ? "Quản trị chuyên gia" : "Chuyên gia"}</h1>
       <button
-        className={!second ? "primary" : ""}
+        className={!workspace && !second ? "primary" : ""}
         onClick={() => {
+          showWorkspace(false);
           setSecond(false);
           setFilter("");
         }}
@@ -414,8 +422,9 @@ export default function Experts({ admin = false }) {
         {admin ? "Duyệt hồ sơ" : "Hồ sơ của tôi"}
       </button>
       <button
-        className={second ? "primary" : ""}
+        className={!workspace && second ? "primary" : ""}
         onClick={() => {
+          showWorkspace(false);
           setSecond(true);
           setFilter("");
         }}
@@ -423,7 +432,25 @@ export default function Experts({ admin = false }) {
         {admin ? "Phân bổ câu hỏi" : "Hỏi đáp"} ({items.length})
       </button>
       <button onClick={() => setReload((v) => v + 1)}>Tải lại</button>
-      {!data ? (
+      {!admin && profiles[0]?.approved && profiles[0]?.active && (
+        <button
+          className={workspace ? "primary" : ""}
+          onClick={() => showWorkspace(true)}
+        >
+          Tổng quan chuyên gia
+        </button>
+      )}
+      {workspace && !admin && profiles[0]?.active && profiles[0]?.approved ? (
+        <CaseWorkspace
+          onInvites={() => inviteButton.current?.click()}
+          onQuestions={() => {
+            showWorkspace(false);
+            setSecond(true);
+            setFilter("");
+            setReload((v) => v + 1);
+          }}
+        />
+      ) : !data ? (
         <p>Đang tải…</p>
       ) : data.error ? (
         <p>Không tải được dữ liệu. Vui lòng thử lại.</p>

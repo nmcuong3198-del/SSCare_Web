@@ -203,7 +203,7 @@ function Moderate({ item, perform }) {
     </article>
   );
 }
-export default function ExpertPanel({ admin }) {
+export default function ExpertPanel({ admin, inviteButton }) {
   const [mode, setMode] = useState(""),
     [rows, setRows] = useState(null),
     [busy, setBusy] = useState(false),
@@ -240,7 +240,10 @@ export default function ExpertPanel({ admin }) {
   const title = admin ? "Duyệt tình huống gỡ rối" : "Gia đình đồng hành";
   return (
     <div className="carebar">
-      <button onClick={() => open(admin ? "community" : "cases")}>
+      <button
+        ref={inviteButton}
+        onClick={() => open(admin ? "community" : "cases")}
+      >
         {title}
       </button>
       <button onClick={() => open("bell")}>Thông báo</button>
