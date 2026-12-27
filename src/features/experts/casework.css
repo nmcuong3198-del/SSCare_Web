@@ -46,3 +46,12 @@
 .cw h3 {
   margin: 14px 0;
 }
+
+.experts .cw .cw-replace {
+  background: #fff4e6;
+  border: 1px solid #f0cca2;
+  color: #653800;
+  border-radius: 14px;
+  padding: 14px;
+  margin: 12px 0;
+}

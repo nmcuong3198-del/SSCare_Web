@@ -446,7 +446,36 @@ function CaseDetail({ detail, tab, setTab, refresh, period, onPeriod }) {
         )}
         {r.kind === "TASK" && r.state === "LIVE" && (
           <>
-            {canAssign && <button onClick={() => edit(r)}>Đổi lịch</button>}
+            {canAssign &&
+              (detail.replacements?.includes(r.id) ? (
+                <section className="cw-replace">
+                  <strong>Tài liệu đã thu hồi</strong>
+                  <p>
+                    Chọn bản đã duyệt cho các lượt chưa ghi kết quả. Các lượt đã
+                    ghi vẫn giữ lịch sử.
+                  </p>
+                  <Materials
+                    onPick={(id, title, version) => {
+                      if (
+                        id &&
+                        window.confirm(
+                          "Thay bằng “" +
+                            title +
+                            "” · v" +
+                            version +
+                            " cho các lượt chưa ghi kết quả?",
+                        )
+                      )
+                        commit("REPLACE_MATERIAL", {
+                          ...r,
+                          body: { material: id },
+                        });
+                    }}
+                  />
+                </section>
+              ) : (
+                <button onClick={() => edit(r)}>Đổi lịch</button>
+              ))}
             <button onClick={() => commit("STOP", r)}>Ngừng việc</button>
           </>
         )}
@@ -614,6 +643,7 @@ export default function CaseWorkspace({ onQuestions, onInvites }) {
   const total = rows.reduce(
     (n, r) =>
       n +
+      (r.replacements || 0) +
       (r.newScales || 0) +
       (r.waiting || 0) +
       r.drafts +
@@ -705,6 +735,11 @@ export default function CaseWorkspace({ onQuestions, onInvites }) {
                   ? r.appointment.replace("T", " ")
                   : "Chưa ghi lịch"}
               </p>
+              {!!r.replacements && (
+                <button className="cw-replace" onClick={() => go(r.id, 2)}>
+                  {r.replacements} hành động cần thay tài liệu
+                </button>
+              )}
               {!!r.newScales && (
                 <button onClick={() => go(r.id, 2)}>
                   {r.newScales} kết quả thang đo mới
