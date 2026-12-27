@@ -102,3 +102,216 @@
     float: none;
   }
 }
+
+.experts {
+  --navy: #003e74;
+  --line: #d6e2f0;
+  --pale: #eff5ff;
+  color: #192e46;
+  line-height: 1.55;
+  margin: 12px auto 40px;
+  min-width: 0;
+  width: 100%;
+}
+.experts,
+.experts * {
+  box-sizing: border-box;
+}
+.experts .ex-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  background: linear-gradient(110deg, #003e74, #1a5694);
+  border-radius: 20px;
+  padding: 22px 26px;
+  gap: 12px;
+  color: white;
+}
+.experts .ex-heading h1 {
+  font-size: clamp(22px, 3vw, 29px);
+  color: white;
+  line-height: 1.3;
+  margin: 0;
+  font-weight: 750;
+}
+.experts .ex-heading p {
+  margin: 5px 0 0;
+  color: #edf5ff;
+  font-size: 14px;
+}
+.experts .carebar {
+  float: none;
+}
+.experts .carebar > button {
+  background: white;
+  color: var(--navy);
+}
+.experts .carebar > button:nth-of-type(2) {
+  background: #ffdcbe;
+  color: #5c3400;
+}
+.experts .carebar dialog {
+  color: #192e46;
+}
+.experts .ex-tabs,
+.experts .ex-count {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
+}
+.experts .ex-tabs {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+}
+.experts .ex-tabs button,
+.experts .ex-count button {
+  margin: 0;
+}
+.experts .ex-tabs button:nth-child(3) {
+  order: 5;
+  margin-left: auto;
+  background: transparent;
+}
+.experts .ex-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  align-items: flex-start;
+}
+.experts .ex-tools > * {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+.experts .ex-tools > :has(fieldset, article) {
+  flex-basis: 100%;
+}
+.experts .ex-tools > .materialShelf {
+  color: var(--navy);
+}
+.experts article {
+  border-color: var(--line);
+  box-shadow: 0 4px 18px #003e7409;
+}
+.experts :is(h2, h3, summary) {
+  color: var(--navy);
+  font-weight: 700;
+}
+.experts article > :is(h2, h3):first-child {
+  margin-top: 0;
+}
+.experts button {
+  background: var(--pale);
+  color: var(--navy);
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+}
+.experts button.primary {
+  background: var(--navy);
+  color: white;
+}
+.experts button:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 2px #78a3cb;
+}
+.experts :is(button, summary, input, textarea, select):focus-visible {
+  outline: 3px solid #3875c2;
+  outline-offset: 2px;
+}
+.experts :is(fieldset, form, select, input, textarea, dd, .exgrid > *) {
+  min-width: 0;
+  max-width: 100%;
+}
+.experts input:not([type="checkbox"]),
+.experts select,
+.experts textarea {
+  background: white;
+  color: #192e46;
+  min-height: 44px;
+}
+.experts .ex-count {
+  font-size: 14px;
+  font-weight: 600;
+  color: #445c71;
+}
+@media (max-width: 600px) {
+  .experts {
+    padding: 10px;
+    margin-top: 0;
+  }
+  .experts .ex-heading,
+  .experts article,
+  .experts dialog {
+    padding: 14px;
+  }
+  .experts .ex-tabs button {
+    flex: 1 1 42%;
+    font-size: 14px;
+    padding: 9px;
+  }
+  .experts .exgrid {
+    gap: 4px;
+  }
+  .experts .carebar > button {
+    font-size: 14px;
+    padding: 9px;
+  }
+}
+
+.experts .ex-tools {
+  gap: 8px;
+  align-items: start;
+}
+.experts .ex-tools > section > button:first-child,
+.experts .ex-tools > details > summary {
+  margin: 0;
+  padding: 11px 14px;
+  min-height: 44px;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--navy);
+  background: var(--pale);
+  border-radius: 12px;
+}
+.experts .ex-tools > details:not([open]) {
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+.experts .ex-tools > details[open] {
+  flex-basis: 100%;
+}
+.experts .ex-tools > section > fieldset {
+  margin-top: 12px;
+}
+.experts .ex-tabs button:nth-child(3) {
+  min-width: 70px;
+  flex: 0 1 auto;
+}
+@media (max-width: 600px) {
+  .experts .ex-tools > *,
+  .experts .ex-tools > section > button:first-child {
+    width: 100%;
+    text-align: left;
+  }
+  .experts .ex-count button {
+    padding: 9px;
+  }
+}
+@media (max-width: 600px) {
+  .experts .ex-tabs button:nth-child(3) {
+    flex-basis: 100%;
+    border: 1px solid var(--line);
+    min-height: 44px;
+    padding: 6px;
+  }
+  .experts .ex-count {
+    gap: 6px;
+  }
+  .experts .ex-count button {
+    font-size: 13px;
+  }
+}

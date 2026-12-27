@@ -174,6 +174,8 @@ export default function Materials({ admin = false, value, onPick }) {
     [editing, edit] = useState(false),
     [busy, wait] = useState(false),
     [query, search] = useState("");
+  const [format, setFormat] = useState("");
+  const [stateFilter, setStateFilter] = useState("");
   async function load() {
     wait(true);
     try {
@@ -217,7 +219,15 @@ export default function Materials({ admin = false, value, onPick }) {
   const list = (rows || []).filter(
     (r) =>
       (!onPick || r.assignable) &&
-      [r.title, r.author_name, r.audience]
+      (!format || (format === "video") === Boolean(r.video)) &&
+      (onPick || !stateFilter || r.state === stateFilter) &&
+      [
+        r.title,
+        r.author_name,
+        r.audience,
+        labels[r.state],
+        r.video ? "YouTube video" : "PDF",
+      ]
         .join(" ")
         .toLowerCase()
         .includes(query.toLowerCase()),
@@ -256,10 +266,64 @@ export default function Materials({ admin = false, value, onPick }) {
             <>
               <input
                 type="search"
+                aria-label="Tìm tài liệu"
                 placeholder="Tên, tác giả hoặc đối tượng"
                 value={query}
                 onChange={(e) => search(e.target.value)}
               />
+              <div className="exgrid">
+                <select
+                  aria-label="Định dạng"
+                  value={format}
+                  onChange={(e) => setFormat(e.target.value)}
+                >
+                  <option value="">Tất cả định dạng</option>
+                  <option value="pdf">PDF</option>
+                  <option value="video">Video YouTube</option>
+                </select>
+                {!onPick && (
+                  <select
+                    aria-label="Trạng thái tài liệu"
+                    value={stateFilter}
+                    onChange={(e) => setStateFilter(e.target.value)}
+                  >
+                    <option value="">Tất cả trạng thái</option>
+                    {Object.entries(labels)
+                      .filter(([key]) => !admin || key !== "DRAFT")
+                      .map(([key, v]) => (
+                        <option key={key} value={key}>
+                          {v}
+                        </option>
+                      ))}
+                  </select>
+                )}
+              </div>
+              <div className="ex-count" role="status">
+                {list.length} tài liệu
+                {admin && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      search("");
+                      setFormat("");
+                      setStateFilter("PENDING");
+                    }}
+                  >
+                    Chờ duyệt (
+                    {rows.filter((r) => r.state === "PENDING").length})
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    search("");
+                    setFormat("");
+                    setStateFilter("");
+                  }}
+                >
+                  Xóa bộ lọc
+                </button>
+              </div>
               {!list.length && <p>Chưa có tài liệu phù hợp.</p>}
               {list.map((r) => (
                 <article key={r.id + r.state}>

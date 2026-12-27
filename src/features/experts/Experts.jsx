@@ -10,6 +10,13 @@ import "./experts.css";
 
 const root = "/v1/experts",
   adminPath = "/admin/experts";
+const fold = (value) =>
+  String(value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replaceAll("đ", "d")
+    .trim();
 const labels = {
   name: "Họ tên",
   email: "Email",
@@ -261,6 +268,7 @@ function Review({ p, save }) {
       <details>
         <summary>
           {p.form.name || "Chưa đặt tên"} · {status[p.status]}{" "}
+          {p.resubmitted && " · Đã bổ sung"}
           {p.active ? "" : " · Tạm ngừng"}
         </summary>
         <Fields form={p.form} />
@@ -364,6 +372,9 @@ function Ticket({ q, save }) {
   );
 }
 export default function Experts({ admin = false }) {
+  const [review, setReview] = useState("");
+  const [activity, setActivity] = useState("");
+  const [title, setTitle] = useState("");
   const inviteButton = useRef(null);
   const [workspace, showWorkspace] = useState(false);
   const [second, setSecond] = useState(false),
@@ -406,55 +417,93 @@ export default function Experts({ admin = false }) {
   }
   const profiles = data?.profiles || [],
     items = data?.items || [];
+  const available = profiles.filter((p) => p.status !== "DRAFT" || p.approved);
+  const shown = available.filter(
+    (p) =>
+      (!review ||
+        (review === "RESUBMITTED" ? p.resubmitted : p.status === review)) &&
+      (!activity || (activity === "active") === p.active) &&
+      (!title || title === p.form.title) &&
+      fold(
+        [
+          p.form.name,
+          p.form.email,
+          p.form.phone,
+          p.form.title,
+          status[p.status],
+        ].join(" "),
+      ).includes(fold(filter)),
+  );
+  const tickets = items.filter((q) =>
+    fold(
+      [q.sign, q.topic, q.form?.topic, q.form?.sign, status[q.stage]].join(" "),
+    ).includes(fold(filter)),
+  );
   return (
     <main className="experts">
-      <ExpertPanel
-        inviteButton={inviteButton}
-        key={String(admin)}
-        admin={admin}
-      />
-      <h1>{admin ? "Quản trị chuyên gia" : "Chuyên gia"}</h1>
-      {!workspace && !second && <Breathing admin={admin} />}
-      {!workspace &&
-        !second &&
-        (admin || (profiles[0]?.approved && profiles[0]?.active)) && (
-          <Materials key={admin ? "review" : "shelf"} admin={admin} />
-        )}
-      {!workspace && !second && (
-        <ScaleLicenses
-          key={admin ? "admin-scales" : "my-scales"}
+      <header className="ex-heading">
+        <div>
+          <h1>{admin ? "Quản trị chuyên gia" : "Chuyên gia"}</h1>
+          <p>
+            {admin
+              ? "Xét duyệt hồ sơ, tài liệu và phân bổ câu hỏi."
+              : "Quản lý hồ sơ và đồng hành cùng gia đình."}
+          </p>
+        </div>
+        <ExpertPanel
+          inviteButton={inviteButton}
+          key={String(admin)}
           admin={admin}
         />
-      )}
-      <button
-        className={!workspace && !second ? "primary" : ""}
-        onClick={() => {
-          showWorkspace(false);
-          setSecond(false);
-          setFilter("");
-        }}
-      >
-        {admin ? "Duyệt hồ sơ" : "Hồ sơ của tôi"}
-      </button>
-      <button
-        className={!workspace && second ? "primary" : ""}
-        onClick={() => {
-          showWorkspace(false);
-          setSecond(true);
-          setFilter("");
-        }}
-      >
-        {admin ? "Phân bổ câu hỏi" : "Hỏi đáp"} ({items.length})
-      </button>
-      <button onClick={() => setReload((v) => v + 1)}>Tải lại</button>
-      {!admin && profiles[0]?.approved && profiles[0]?.active && (
+      </header>
+      <nav className="ex-tabs" aria-label="Chức năng chuyên gia">
         <button
-          className={workspace ? "primary" : ""}
-          onClick={() => showWorkspace(true)}
+          aria-pressed={!workspace && !second}
+          className={!workspace && !second ? "primary" : ""}
+          onClick={() => {
+            showWorkspace(false);
+            setSecond(false);
+            setFilter("");
+          }}
         >
-          Tổng quan chuyên gia
+          {admin ? "Duyệt hồ sơ" : "Hồ sơ của tôi"}
         </button>
-      )}
+        <button
+          aria-pressed={!workspace && second}
+          className={!workspace && second ? "primary" : ""}
+          onClick={() => {
+            showWorkspace(false);
+            setSecond(true);
+            setFilter("");
+          }}
+        >
+          {admin ? "Phân bổ câu hỏi" : "Hỏi đáp"} ({items.length})
+        </button>
+        <button onClick={() => setReload((v) => v + 1)}>Tải lại</button>
+        {!admin && profiles[0]?.approved && profiles[0]?.active && (
+          <button
+            aria-pressed={workspace}
+            className={workspace ? "primary" : ""}
+            onClick={() => showWorkspace(true)}
+          >
+            Tổng quan chuyên gia
+          </button>
+        )}
+      </nav>
+      <div className="ex-tools">
+        {!workspace && !second && <Breathing admin={admin} />}
+        {!workspace &&
+          !second &&
+          (admin || (profiles[0]?.approved && profiles[0]?.active)) && (
+            <Materials key={admin ? "review" : "shelf"} admin={admin} />
+          )}
+        {!workspace && !second && (
+          <ScaleLicenses
+            key={admin ? "admin-scales" : "my-scales"}
+            admin={admin}
+          />
+        )}
+      </div>
       {workspace && !admin && profiles[0]?.active && profiles[0]?.approved ? (
         <CaseWorkspace
           onInvites={() => inviteButton.current?.click()}
@@ -476,22 +525,104 @@ export default function Experts({ admin = false }) {
               type="search"
               value={filter}
               onChange={(e) => setFilter(e.target.value.toLowerCase())}
-              placeholder="Tìm theo tên, chủ đề hoặc trạng thái"
+              aria-label={second ? "Tìm câu hỏi" : "Tìm hồ sơ"}
+              placeholder={
+                second
+                  ? "Tìm nội dung, chủ đề hoặc trạng thái"
+                  : "Tìm tên, email hoặc số điện thoại"
+              }
             />
           )}
           {!second ? (
             admin ? (
-              profiles
-                .filter((p) => p.status !== "DRAFT" || p.approved)
-                .filter((p) =>
-                  [p.form.name, p.form.email, p.form.phone, status[p.status]]
-                    .join(" ")
-                    .toLowerCase()
-                    .includes(filter),
-                )
-                .map((p) => (
+              <>
+                <div className="exgrid">
+                  <select
+                    aria-label="Chức danh"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                  >
+                    <option value="">Tất cả chức danh</option>
+                    {[
+                      ...new Set(
+                        available.map((p) => p.form.title).filter(Boolean),
+                      ),
+                    ].map((t) => (
+                      <option key={t}>{t}</option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="Trạng thái hồ sơ"
+                    value={review}
+                    onChange={(e) => setReview(e.target.value)}
+                  >
+                    <option value="">Tất cả trạng thái hồ sơ</option>
+                    <option value="RESUBMITTED">Chờ duyệt sau bổ sung</option>
+                    {[
+                      "DRAFT",
+                      "PENDING",
+                      "APPROVED",
+                      "RETURNED",
+                      "REJECTED",
+                    ].map((t) => (
+                      <option key={t} value={t}>
+                        {status[t]}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="Hoạt động"
+                    value={activity}
+                    onChange={(e) => setActivity(e.target.value)}
+                  >
+                    <option value="">Tất cả hoạt động</option>
+                    <option value="active">Đang hoạt động</option>
+                    <option value="paused">Tạm ngừng</option>
+                  </select>
+                </div>
+                <div className="ex-count" role="status">
+                  {shown.length} / {available.length} hồ sơ
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReview("PENDING");
+                      setTitle("");
+                      setActivity("");
+                      setFilter("");
+                    }}
+                  >
+                    Chờ duyệt (
+                    {available.filter((p) => p.status === "PENDING").length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReview("RESUBMITTED");
+                      setTitle("");
+                      setActivity("");
+                      setFilter("");
+                    }}
+                  >
+                    Trong đó đã bổ sung (
+                    {available.filter((p) => p.resubmitted).length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReview("");
+                      setActivity("");
+                      setTitle("");
+                      setFilter("");
+                    }}
+                  >
+                    Xóa bộ lọc
+                  </button>
+                </div>
+                {!shown.length && <p>Không có hồ sơ phù hợp.</p>}
+                {shown.map((p) => (
                   <Review key={p.id + p.revision} p={p} save={save} />
-                ))
+                ))}
+              </>
             ) : (
               <Profile
                 p={profiles[0]}
@@ -499,64 +630,57 @@ export default function Experts({ admin = false }) {
                 save={save}
               />
             )
-          ) : items.length === 0 ? (
-            <p>Chưa có câu hỏi.</p>
+          ) : tickets.length === 0 ? (
+            <p>{filter ? "Không có câu hỏi phù hợp." : "Chưa có câu hỏi."}</p>
           ) : (
-            items
-              .filter((q) =>
-                [q.sign, q.topic, q.form?.topic, q.form?.sign, status[q.stage]]
-                  .join(" ")
-                  .toLowerCase()
-                  .includes(filter),
-              )
-              .map((q) =>
-                admin ? (
-                  <article key={q.id + q.revision}>
-                    <h3>
-                      {q.topic} · {q.sign}
-                    </h3>
-                    <p>
-                      {status[q.stage]} · Lo ngại an toàn: {q.safety}
-                    </p>
-                    <p>
-                      Phụ trách ·{" "}
-                      {profiles.find((p) => p.id === q.expert)?.public_name ||
-                        "Chờ phân bổ"}
-                    </p>
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        save(adminPath + "/queue/" + q.id, {
-                          revision: q.revision,
-                          expert: new FormData(e.currentTarget).get("expert"),
-                        });
-                      }}
-                    >
-                      <select required name="expert">
-                        <option value="">Chọn chuyên gia</option>
-                        {profiles
-                          .filter(
-                            (p) =>
-                              p.approved &&
-                              p.active &&
-                              p.intake &&
-                              p.id !== q.expert,
-                          )
-                          .map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.public_name}
-                            </option>
-                          ))}
-                      </select>
-                      <button className="primary">
-                        {q.expert ? "Gán lại" : "Phân bổ"}
-                      </button>
-                    </form>
-                  </article>
-                ) : (
-                  <Ticket key={q.id + q.revision} q={q} save={save} />
-                ),
-              )
+            tickets.map((q) =>
+              admin ? (
+                <article key={q.id + q.revision}>
+                  <h3>
+                    {q.topic} · {q.sign}
+                  </h3>
+                  <p>
+                    {status[q.stage]} · Lo ngại an toàn: {q.safety}
+                  </p>
+                  <p>
+                    Phụ trách ·{" "}
+                    {profiles.find((p) => p.id === q.expert)?.public_name ||
+                      "Chờ phân bổ"}
+                  </p>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      save(adminPath + "/queue/" + q.id, {
+                        revision: q.revision,
+                        expert: new FormData(e.currentTarget).get("expert"),
+                      });
+                    }}
+                  >
+                    <select required name="expert">
+                      <option value="">Chọn chuyên gia</option>
+                      {profiles
+                        .filter(
+                          (p) =>
+                            p.approved &&
+                            p.active &&
+                            p.intake &&
+                            p.id !== q.expert,
+                        )
+                        .map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.public_name}
+                          </option>
+                        ))}
+                    </select>
+                    <button className="primary">
+                      {q.expert ? "Gán lại" : "Phân bổ"}
+                    </button>
+                  </form>
+                </article>
+              ) : (
+                <Ticket key={q.id + q.revision} q={q} save={save} />
+              ),
+            )
           )}
         </fieldset>
       )}
