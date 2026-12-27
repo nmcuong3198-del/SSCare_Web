@@ -55,3 +55,26 @@
   padding: 14px;
   margin: 12px 0;
 }
+
+.cw-reference {
+  margin: 16px 0;
+  padding: 12px;
+  background: #f1f7fd;
+  border-radius: 16px;
+  color: #12497b;
+  overflow-wrap: anywhere;
+}
+.cw-reference > fieldset {
+  min-width: 0;
+  padding: 8px;
+  border: 0;
+}
+.cw-reference > fieldset > article {
+  padding: 12px;
+  margin-top: 8px;
+  border-radius: 12px;
+  background: white;
+}
+.cw-reference > fieldset > article b {
+  color: #943a2f;
+}

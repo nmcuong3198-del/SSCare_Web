@@ -1,3 +1,4 @@
+import ReferenceShelf from "./ReferenceShelf";
 import Materials from "./Materials";
 import Breathing from "./Breathing";
 import CaseReport from "./CaseReport";
@@ -528,6 +529,12 @@ function CaseDetail({ detail, tab, setTab, refresh, period, onPeriod }) {
           )}
           {tab === 2 && (
             <>
+              {canAssign && (
+                <ReferenceShelf
+                  key={info.id + ":" + info.revision}
+                  info={info}
+                />
+              )}
               <button onClick={() => begin("PLAN")}>Thêm kế hoạch</button>
               {list("PLAN").map(record)}
               <ScaleOrders key={info.id} episode={info.id} />
