@@ -1,3 +1,4 @@
+import { fold } from "./search";
 import ExpertDuties from "./ExpertDuties";
 import { Qualifications, Evidence } from "./Verification";
 import Materials from "./Materials";
@@ -12,13 +13,6 @@ import "./experts.css";
 
 const root = "/v1/experts",
   adminPath = "/admin/experts";
-const fold = (value) =>
-  String(value ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replaceAll("đ", "d")
-    .trim();
 const labels = {
   name: "Họ tên",
   email: "Email",
@@ -187,54 +181,60 @@ function Profile({ p, save }) {
       ) : (
         <form onSubmit={submit}>
           <fieldset disabled={reading}>
-            <div className="exgrid">
-              {[
-                "name",
-                "title",
-                "ages",
-                "focus",
-                "intro",
-                "experience",
-                "email",
-                "phone",
-                "qualification",
-                "issuer",
-                "year",
-              ].map((k) => (
-                <label key={k}>
-                  {labels[k]}
-                  {k === "title" ? (
-                    <select
-                      name={k}
-                      value={profession}
-                      onChange={(e) => setProfession(e.target.value)}
-                    >
-                      <option>Nhà tham vấn tâm lý</option>
-                      <option>Chuyên gia tâm lý</option>
-                    </select>
-                  ) : ["intro", "experience"].includes(k) ? (
-                    <textarea
-                      required
-                      name={k}
-                      maxLength={4000}
-                      defaultValue={form[k]}
-                    />
-                  ) : (
-                    <input
-                      name={k}
-                      required
-                      maxLength={250}
-                      type={k === "email" ? "email" : "text"}
-                      defaultValue={form[k]}
-                    />
+            {[
+              [
+                "Thông tin công khai",
+                ["name", "title", "ages", "focus", "intro", "experience"],
+              ],
+              ["Liên hệ xác minh", ["email", "phone"]],
+              ["Văn bằng và chứng chỉ", ["qualification", "issuer", "year"]],
+            ].map(([heading, keys]) => (
+              <div key={heading} className="ex-profile-block">
+                <h3>{heading}</h3>
+                <div className="exgrid">
+                  {keys.map((k) => (
+                    <label key={k}>
+                      {labels[k]}
+                      {k === "title" ? (
+                        <select
+                          name={k}
+                          value={profession}
+                          onChange={(e) => setProfession(e.target.value)}
+                        >
+                          <option>Nhà tham vấn tâm lý</option>
+                          <option>Chuyên gia tâm lý</option>
+                        </select>
+                      ) : ["intro", "experience"].includes(k) ? (
+                        <textarea
+                          required
+                          name={k}
+                          maxLength={4000}
+                          defaultValue={form[k]}
+                        />
+                      ) : (
+                        <input
+                          name={k}
+                          required
+                          maxLength={250}
+                          type={k === "email" ? "email" : "text"}
+                          defaultValue={form[k]}
+                        />
+                      )}
+                    </label>
+                  ))}
+                  {keys.includes("year") && (
+                    <label>
+                      Văn bằng PDF, PNG hoặc JPEG · tối đa 3 MB
+                      <input
+                        name="file"
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png"
+                      />
+                    </label>
                   )}
-                </label>
-              ))}
-              <label>
-                Văn bằng PDF, PNG hoặc JPEG · tối đa 3 MB
-                <input name="file" type="file" accept=".pdf,.jpg,.jpeg,.png" />
-              </label>
-            </div>
+                </div>
+              </div>
+            ))}
             <Qualifications
               form={form}
               profession={profession}
@@ -324,12 +324,32 @@ function Review({ p, save, operations, profile }) {
     </button>
   );
   return (
-    <article>
+    <article className="ex-person">
       <details>
         <summary>
-          {p.form.name || "Chưa đặt tên"} · {status[p.status]}{" "}
-          {p.resubmitted && " · Đã bổ sung"}
-          {p.active ? "" : " · Tạm ngừng"}
+          <span className="ex-avatar" aria-hidden="true">
+            {(p.form.name || "?")
+              .trim()
+              .split(/\s+/)
+              .slice(-2)
+              .map((word) => word[0])
+              .join("")
+              .toUpperCase()}
+          </span>
+          <span className="ex-person-name">
+            {p.form.name || "Chưa đặt tên"}
+            <small>
+              {p.form.title || (p.public_name !== p.form.name && p.public_name)}
+            </small>
+          </span>
+          <span className="ex-badges">
+            {profile && <span data-state={p.status}>{status[p.status]}</span>}
+            {p.resubmitted && <span>Đã bổ sung</span>}
+            {!p.active && <span data-state="PAUSED">Tạm ngừng</span>}
+            {operations && p.active && p.approved && (
+              <span>{p.intake ? "Đang nhận câu hỏi" : "Tắt nhận câu hỏi"}</span>
+            )}
+          </span>
         </summary>
         {profile && (
           <>
@@ -547,6 +567,12 @@ export default function Experts({ admin = false }) {
   const profiles = data?.profiles || [],
     items = data?.items || [];
   const available = profiles.filter((p) => p.status !== "DRAFT" || p.approved);
+  function filterReview(next) {
+    setReview(next);
+    setTitle("");
+    setActivity("");
+    setFilter("");
+  }
   const shown = available.filter(
     (p) =>
       (!review ||
@@ -575,7 +601,7 @@ export default function Experts({ admin = false }) {
           <h1>{admin ? "Quản trị chuyên gia" : "Chuyên gia"}</h1>
           <p>
             {admin
-              ? "Các chức năng hiển thị theo nhiệm vụ được phân công."
+              ? "Theo dõi hồ sơ, nội dung và nhiệm vụ của bạn."
               : "Quản lý hồ sơ và đồng hành cùng gia đình."}
           </p>
         </div>
@@ -620,7 +646,11 @@ export default function Experts({ admin = false }) {
             {admin ? "Phân bổ câu hỏi" : "Hỏi đáp"} ({items.length})
           </button>
         )}
-        <button onClick={() => setReload((v) => v + 1)}>Tải lại</button>
+        {!workspace && (
+          <button className="ex-reload" onClick={() => setReload((v) => v + 1)}>
+            Tải lại
+          </button>
+        )}
         {!admin && profiles[0]?.approved && profiles[0]?.active && (
           <button
             aria-pressed={workspace}
@@ -674,6 +704,34 @@ export default function Experts({ admin = false }) {
         </p>
       ) : (
         <fieldset disabled={busy}>
+          {admin && !second && profile && (
+            <section className="ex-queue" aria-label="Tổng quan hồ sơ">
+              {[
+                ["", "Tất cả hồ sơ", available.length],
+                [
+                  "PENDING",
+                  "Hồ sơ chờ duyệt",
+                  available.filter((p) => p.status === "PENDING").length,
+                ],
+                [
+                  "RESUBMITTED",
+                  "Trong đó đã bổ sung",
+                  available.filter((p) => p.resubmitted).length,
+                ],
+              ].map(([value, label, count]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={review === value}
+                  onClick={() => filterReview(value)}
+                >
+                  <span>
+                    {label} <b>{count}</b>
+                  </span>
+                </button>
+              ))}
+            </section>
+          )}
           {(admin || second) && (
             <input
               type="search"
@@ -692,7 +750,7 @@ export default function Experts({ admin = false }) {
           {!second ? (
             admin ? (
               <>
-                <div className="exgrid">
+                <div className="exgrid ex-filter">
                   {profile && (
                     <>
                       <select
@@ -743,49 +801,19 @@ export default function Experts({ admin = false }) {
                   </select>
                 </div>
                 <div className="ex-count" role="status">
-                  {shown.length} / {available.length} hồ sơ{" "}
-                  {profile && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setReview("PENDING");
-                          setTitle("");
-                          setActivity("");
-                          setFilter("");
-                        }}
-                      >
-                        Hồ sơ chờ duyệt (
-                        {available.filter((p) => p.status === "PENDING").length}
-                        )
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setReview("RESUBMITTED");
-                          setTitle("");
-                          setActivity("");
-                          setFilter("");
-                        }}
-                      >
-                        Trong đó đã bổ sung (
-                        {available.filter((p) => p.resubmitted).length})
-                      </button>
-                    </>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setReview("");
-                      setActivity("");
-                      setTitle("");
-                      setFilter("");
-                    }}
-                  >
+                  <span>
+                    {shown.length} / {available.length} hồ sơ
+                  </span>
+                  <button type="button" onClick={() => filterReview("")}>
                     Xóa bộ lọc
                   </button>
                 </div>
-                {!shown.length && <p>Không có hồ sơ phù hợp.</p>}
+                {!shown.length && (
+                  <div className="ex-empty">
+                    <strong>Không có hồ sơ phù hợp.</strong>
+                    <p>Thử đổi từ khóa hoặc xóa bộ lọc để xem lại danh sách.</p>
+                  </div>
+                )}
                 {shown.map((p) => (
                   <Review
                     operations={operations}

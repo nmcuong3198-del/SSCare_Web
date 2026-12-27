@@ -78,3 +78,84 @@
 .cw-reference > fieldset > article b {
   color: #943a2f;
 }
+.cw .cw-family-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 14px 0 6px;
+}
+.cw .cw-family-heading h3 {
+  margin: 0 auto 0 0;
+}
+.cw .cw-family .cw-family-heading {
+  margin-top: 0;
+}
+.cw .cw-family p {
+  color: #405973;
+  margin: 8px 0;
+}
+.cw .cw-family-heading > span {
+  color: #405973;
+  font-size: 14px;
+}
+.cw .cw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-top: 1px solid #dce9f5;
+  margin-top: 14px;
+  padding-top: 14px;
+}
+.cw .cw-actions > button {
+  margin: 0;
+}
+.cw .cw-stats > :nth-child(2) {
+  background: #fff1db;
+  color: #784300;
+}
+@media (max-width: 520px) {
+  .cw .cw-stats,
+  .cw .cw-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .cw .cw-stats > * {
+    padding: 12px;
+    font-size: 14px;
+  }
+  .cw .cw-actions > button {
+    font-size: 14px;
+    padding: 8px;
+  }
+}
+.experts .cw > button:first-child {
+  margin-top: 0;
+}
+.experts .cw .cw-family-heading > button {
+  margin: 0;
+}
+.caseReport .goal-summary {
+  margin: 18px 0;
+}
+.caseReport .goal-note {
+  padding: 10px 14px;
+  color: #744211;
+  background: #fff1da;
+  border-radius: 12px;
+}
+.caseReport .goal-version {
+  margin-top: 12px;
+  border-top: 1px solid #c4d8ee;
+  padding-top: 12px;
+}
+.caseReport .goal-version p {
+  margin: 6px 0;
+}
+.caseReport .goal-version details {
+  padding: 4px 12px;
+}
+.caseReport .goal-summary .compare > section:last-child {
+  background: #edf7f4;
+}

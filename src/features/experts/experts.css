@@ -170,7 +170,7 @@
 .experts .ex-count button {
   margin: 0;
 }
-.experts .ex-tabs button:nth-child(3) {
+.experts .ex-tabs .ex-reload {
   order: 5;
   margin-left: auto;
   background: transparent;
@@ -287,7 +287,7 @@
 .experts .ex-tools > section > fieldset {
   margin-top: 12px;
 }
-.experts .ex-tabs button:nth-child(3) {
+.experts .ex-tabs .ex-reload {
   min-width: 70px;
   flex: 0 1 auto;
 }
@@ -302,7 +302,7 @@
   }
 }
 @media (max-width: 600px) {
-  .experts .ex-tabs button:nth-child(3) {
+  .experts .ex-tabs .ex-reload {
     flex-basis: 100%;
     border: 1px solid var(--line);
     min-height: 44px;
@@ -386,4 +386,224 @@
   width: 18px;
   height: 18px;
   accent-color: #003e74;
+}
+.experts .ex-queue {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 16px;
+}
+.experts .ex-queue button {
+  text-align: left;
+  background: white;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  font-size: 14px;
+}
+.experts .ex-queue span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.experts .ex-queue b {
+  font-size: 24px;
+  line-height: 1.25;
+  color: var(--navy);
+}
+.experts .ex-queue button[aria-pressed="true"] {
+  background: #e6f1ff;
+  border-color: #3770a4;
+  box-shadow: inset 0 -3px #1a5694;
+}
+.experts .ex-queue button:nth-child(2) b {
+  color: #975000;
+}
+.experts .ex-person {
+  padding: 0;
+  margin: 10px 0;
+  border-radius: 16px;
+}
+.experts .ex-person details {
+  background: transparent;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.experts .ex-person summary {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto 1fr auto auto;
+  gap: 14px;
+  padding: 16px;
+  list-style: none;
+}
+.experts .ex-person summary::-webkit-details-marker {
+  display: none;
+}
+.experts .ex-person summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid #507392;
+  border-bottom: 2px solid #507392;
+  transform: rotate(45deg);
+  margin: 0 5px 4px;
+}
+.experts .ex-person details[open] > summary::after {
+  transform: rotate(225deg);
+}
+.experts .ex-person details[open] {
+  padding: 0 16px 16px;
+}
+.experts .ex-person details[open] > summary {
+  margin: 0 -16px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.experts .ex-avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: #003e74;
+  background: #dcecff;
+  border-radius: 50%;
+  font-size: 15px;
+}
+.experts .ex-person-name small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: #49637d;
+}
+.experts .ex-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.experts .ex-badges span {
+  border-radius: 20px;
+  font-size: 13px;
+  background: #edf3fc;
+  padding: 4px 10px;
+}
+.experts .ex-badges [data-state="APPROVED"] {
+  color: #12604c;
+  background: #def6ed;
+}
+.experts .ex-badges [data-state="PENDING"] {
+  color: #824300;
+  background: #ffeed0;
+}
+.experts .ex-badges :is([data-state="PAUSED"], [data-state="REJECTED"]) {
+  color: #983835;
+  background: #ffebe9;
+}
+.experts .ex-empty {
+  text-align: center;
+  padding: 24px;
+  background: white;
+  border: 1px dashed #b7cde3;
+  border-radius: 16px;
+}
+.experts .ex-empty p {
+  margin: 4px 0;
+}
+.experts .ex-profile-block {
+  border-top: 1px solid var(--line);
+  margin: 12px 0;
+  padding-top: 16px;
+}
+.experts .ex-profile-block h3 {
+  font-size: 17px;
+  margin: 0 0 6px;
+}
+.experts .ex-profile-block label {
+  margin: 4px 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.experts .ex-profile-block :is(textarea, input, select) {
+  font-weight: 400;
+  border-radius: 11px;
+}
+.experts .ex-profile-block textarea {
+  min-height: 102px;
+  resize: vertical;
+}
+.experts .ex-count {
+  justify-content: space-between;
+  margin: 6px 0;
+}
+.experts .ex-count button {
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.experts .ex-filter {
+  margin-top: 10px;
+}
+.experts .ex-tools:not(:empty) {
+  background: white;
+  border: 1px solid var(--line);
+  padding: 12px;
+  border-radius: 16px;
+  margin-bottom: 8px;
+}
+.experts .ex-tools > .materialShelf > button {
+  margin: 0 4px 0 0;
+}
+.experts .ex-tools > .materialShelf > button:nth-child(2) {
+  background: #fff1d8;
+  color: #804500;
+}
+@media (min-width: 760px) {
+  .experts .ex-profile-block .exgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .experts .ex-filter {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .experts .ex-queue {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .experts .ex-queue button {
+    padding: 10px;
+    font-size: 13px;
+  }
+  .experts .ex-queue button:first-child {
+    grid-column: 1/-1;
+  }
+  .experts .ex-queue button:not(:first-child) span {
+    flex-direction: column;
+    align-items: start;
+  }
+  .experts .ex-person summary {
+    grid-template-columns: auto 1fr auto;
+    gap: 8px;
+    padding: 12px;
+  }
+  .experts .ex-person summary::after {
+    grid-area: 1/3;
+  }
+  .experts .ex-badges {
+    grid-column: 2/-1;
+  }
+  .experts .ex-tools > .materialShelf > button {
+    width: 100%;
+    text-align: left;
+    margin: 2px 0;
+  }
+  .experts .ex-tabs .ex-reload {
+    flex-basis: auto;
+    margin: 0;
+  }
+  .experts .ex-profile-block :is(textarea, input, select) {
+    font-size: 16px;
+  }
 }

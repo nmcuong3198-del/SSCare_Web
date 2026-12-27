@@ -153,7 +153,7 @@ function Period({ s, filter, partial, category }) {
     </section>
   );
 }
-function Goal({ rows, range }) {
+function Goal({ rows }) {
   const map = new Map();
   for (const o of rows) {
     if (o.content.answerState !== "VALUE") continue;
@@ -167,10 +167,11 @@ function Goal({ rows, range }) {
 
   const r = rows[0];
   return (
-    <section>
-      <b>
-        {range.a} – {range.b}
-      </b>
+    <div className="goal-version">
+      <strong>
+        {r.question} · v{r.plan_rev}
+      </strong>
+      {r.criteria && <p>Tiêu chí · {r.criteria}</p>}
       <p>{values.length} tình huống có câu trả lời nhất quán</p>
       {map.size > values.length && (
         <p>
@@ -218,7 +219,7 @@ function Goal({ rows, range }) {
           ))}
         </div>
       </details>
-    </section>
+    </div>
   );
 }
 function Comment({ item, save, busy }) {
@@ -384,7 +385,7 @@ export default function CaseReport({ info, period, onPeriod }) {
         ])
         .filter(Boolean),
     );
-  const goals = [...prev.observations, ...cur.observations].filter(
+  const goals = [...cur.observations, ...prev.observations].filter(
     (o) => o.plan_id,
   );
   const key = (o) =>
@@ -490,26 +491,50 @@ export default function CaseReport({ info, period, onPeriod }) {
           />
         ))}
       </div>
-      {distinct(goals.map(key)).map((k) => {
-        const r = goals.find((o) => key(o) === k);
+      {distinct(goals.map((o) => o.plan_id)).map((id) => {
+        const byPlan = goals.filter((o) => o.plan_id === id);
+        const changed =
+          distinct(
+            byPlan.map((o) =>
+              JSON.stringify([o.question, o.method, o.unit, o.criteria]),
+            ),
+          ).length > 1;
         return (
-          <div key={k}>
-            <h4>
-              {r.title} · {r.question} · v{r.plan_rev} · {r.criteria}
-            </h4>
-            {goals.some((o) => o.plan_id === r.plan_id && key(o) !== k) && (
-              <p>Tiêu chí quan sát đã thay đổi</p>
+          <section key={id} className="goal-summary">
+            <h4>{byPlan[0].title || "Mục tiêu quan sát"}</h4>
+            {changed && (
+              <p className="goal-note">
+                Tiêu chí quan sát đã thay đổi. Xem kết quả từng kỳ riêng.
+              </p>
             )}
-            <div className="compare">
-              {[prev, cur].map((s) => (
-                <Goal
-                  key={s.a}
-                  range={s}
-                  rows={s.observations.filter((o) => key(o) === k)}
-                />
-              ))}
+            <div
+              className="compare"
+              role="region"
+              aria-label="So sánh hai kỳ quan sát"
+              tabIndex={0}
+            >
+              {[prev, cur].map((s, index) => {
+                const rows = s.observations.filter((o) => o.plan_id === id);
+                return (
+                  <section key={s.a}>
+                    <b>{index === 0 ? "Kỳ trước" : "Kỳ hiện tại"}</b>
+                    <div>
+                      {s.a} – {s.b}
+                    </div>
+                    {!rows.length && (
+                      <p>Chưa có quan sát trong phạm vi được xem.</p>
+                    )}
+                    {distinct(rows.map(key)).map((version) => (
+                      <Goal
+                        key={version}
+                        rows={rows.filter((o) => key(o) === version)}
+                      />
+                    ))}
+                  </section>
+                );
+              })}
             </div>
-          </div>
+          </section>
         );
       })}
       <details>

@@ -1,3 +1,4 @@
+import { fold } from "./search";
 import ReferenceShelf from "./ReferenceShelf";
 import Materials from "./Materials";
 import Breathing from "./Breathing";
@@ -660,10 +661,11 @@ export default function CaseWorkspace({ onQuestions, onInvites }) {
   const visible = rows.filter(
     (r) =>
       (!flag || r.flag === flag) &&
-      [r.nickname, r.alias, r.contact, r.phone, r.email, r.id, r.city]
-        .join(" ")
-        .toLowerCase()
-        .includes(query.toLowerCase()),
+      fold(
+        [r.nickname, r.alias, r.contact, r.phone, r.email, r.id, r.city].join(
+          " ",
+        ),
+      ).includes(fold(query)),
   );
   return (
     <section className="cw">
@@ -699,15 +701,35 @@ export default function CaseWorkspace({ onQuestions, onInvites }) {
               <b>{view.questions}</b>Câu hỏi chờ trả lời
             </button>
           </div>
-          <h3>Gia đình đồng hành</h3>
+          <div className="cw-family-heading">
+            <h3>Gia đình đồng hành</h3>
+            <span role="status">
+              {visible.length} / {rows.length} hồ sơ
+            </span>
+            {(query || flag) && (
+              <button
+                onClick={() => {
+                  search("");
+                  filter("");
+                }}
+              >
+                Xóa bộ lọc gia đình
+              </button>
+            )}
+          </div>
           <div className="exgrid">
             <input
               type="search"
+              aria-label="Tìm gia đình"
               placeholder="Tên, liên hệ, tỉnh thành hoặc mã đợt"
               value={query}
               onChange={(e) => search(e.target.value)}
             />
-            <select value={flag} onChange={(e) => filter(e.target.value)}>
+            <select
+              aria-label="Phân loại gia đình"
+              value={flag}
+              onChange={(e) => filter(e.target.value)}
+            >
               <option value="">Mọi phân loại</option>
               {Object.entries(choices.flag).map(([k, v]) => (
                 <option key={k} value={k}>
@@ -718,15 +740,27 @@ export default function CaseWorkspace({ onQuestions, onInvites }) {
           </div>
           {!visible.length && <p>Chưa có hồ sơ phù hợp.</p>}
           {visible.map((r) => (
-            <article key={r.id}>
-              <h3>
-                {r.nickname} · {r.contact}
-              </h3>
-              <p>
-                {choices.flag[r.flag]} ·{" "}
-                {r.stage === "WAIT_PLAN" ? "Chờ kế hoạch" : "Đang đồng hành"} ·{" "}
-                {r.drafts} bản nháp
-              </p>
+            <article key={r.id} className="cw-family">
+              <div className="cw-family-heading">
+                <h3>
+                  {r.nickname} · {r.contact}
+                </h3>
+                <div className="ex-badges">
+                  <span data-state={r.flag === "ATTENTION" ? "PENDING" : ""}>
+                    {choices.flag[r.flag] || choices.flag.NONE}
+                  </span>
+                  <span
+                    data-state={
+                      r.stage === "WAIT_PLAN" ? "PENDING" : "APPROVED"
+                    }
+                  >
+                    {r.stage === "WAIT_PLAN"
+                      ? "Chờ kế hoạch"
+                      : "Đang đồng hành"}
+                  </span>
+                  {r.drafts > 0 && <span>{r.drafts} bản nháp</span>}
+                </div>
+              </div>
               <p>
                 {r.event_on
                   ? r.event_on + " · " + r.description
@@ -757,12 +791,14 @@ export default function CaseWorkspace({ onQuestions, onInvites }) {
                   {r.waiting} tệp chờ xem
                 </button>
               )}
-              <button className="primary" onClick={() => go(r.id)}>
-                Xem chi tiết
-              </button>
-              <button onClick={() => go(r.id, 1)}>Diễn biến</button>
-              <button onClick={() => go(r.id, 5)}>Báo cáo</button>
-              <button onClick={() => go(r.id, 2)}>Kế hoạch</button>
+              <div className="cw-actions">
+                <button className="primary" onClick={() => go(r.id)}>
+                  Xem chi tiết
+                </button>
+                <button onClick={() => go(r.id, 1)}>Diễn biến</button>
+                <button onClick={() => go(r.id, 5)}>Báo cáo</button>
+                <button onClick={() => go(r.id, 2)}>Kế hoạch</button>
+              </div>
             </article>
           ))}
         </>
