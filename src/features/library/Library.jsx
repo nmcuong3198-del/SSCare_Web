@@ -71,8 +71,10 @@ function Catalog({ member, reader }) {
     ...(member ? { saved: "Bài viết đã lưu" } : {}),
     ...(member && auth.canWriteArticles() ? { mine: "Bài viết của tôi" } : {}),
   };
-  const tab = Object.hasOwn(tabs, params.get("tab"))
-    ? params.get("tab")
+  const embedded = location.pathname === "/experts";
+  const field = embedded ? "category" : "tab";
+  const tab = Object.hasOwn(tabs, params.get(field))
+    ? params.get(field)
     : "mental";
   const search = params.get("q") || "";
   const navigation = useRef(null);
@@ -102,7 +104,13 @@ function Catalog({ member, reader }) {
   const searching = Boolean(search.trim());
   function change(next, value = "", replace = false) {
     if (next === "saved" && tab !== next && !saved.loading) saved.retry();
-    setParams({ tab: next, ...(value ? { q: value } : {}) }, { replace });
+    setParams(
+      {
+        ...(embedded ? { tab: "articles", category: next } : { tab: next }),
+        ...(value ? { q: value } : {}),
+      },
+      { replace },
+    );
     setLimit(12);
   }
   useEffect(() => {
@@ -249,9 +257,7 @@ function Catalog({ member, reader }) {
                     <h3>{a.title}</h3>
                     <p>{a.excerpt}</p>
                     <div className="lib-meta lib-author">
-                      <span>
-                        {a.author?.displayName || "SSCare"}
-                      </span>
+                      <span>{a.author?.displayName || "SSCare"}</span>
                       <ArrowRight size={19} />
                     </div>
                   </div>

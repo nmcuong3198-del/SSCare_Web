@@ -1,4 +1,4 @@
-import FreePackage from "./FreePackage";
+import { CalendarDays, Users, ListChecks } from "lucide-react";
 import { fold } from "./search";
 import ReferenceShelf from "./ReferenceShelf";
 import Materials from "./Materials";
@@ -649,14 +649,26 @@ export default function CaseWorkspace({ onQuestions, onInvites }) {
     reload((x) => x + 1);
   }
   const rows = view?.cases || [];
-  const total = rows.reduce(
-    (n, r) =>
-      n +
-      (r.replacements || 0) +
-      (r.newScales || 0) +
-      (r.waiting || 0) +
-      r.drafts +
-      (r.stage === "WAIT_PLAN" ? 1 : 0),
+  const now = new Date()
+    .toLocaleString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" })
+    .replace(" ", "T");
+  const next = rows
+    .filter((r) => r.appointment > now)
+    .sort((x, y) => x.appointment.localeCompare(y.appointment))[0];
+  const tasks = rows
+    .map((r) => ({
+      r,
+      actions: [
+        [r.replacements, "hành động cần thay tài liệu", 2],
+        [r.newScales, "kết quả thang đo mới", 2],
+        [r.waiting, "tệp chờ xem", 4],
+        [r.drafts, "bản nháp", 0],
+        [Number(r.stage === "WAIT_PLAN"), "kế hoạch cần lập", 2],
+      ].filter(([n]) => n > 0),
+    }))
+    .filter((t) => t.actions.length);
+  const total = tasks.reduce(
+    (sum, t) => sum + t.actions.reduce((n, [count]) => n + Number(count), 0),
     0,
   );
   const visible = rows.filter(
@@ -687,21 +699,47 @@ export default function CaseWorkspace({ onQuestions, onInvites }) {
         />
       ) : (
         <>
-          <FreePackage />
-          <div className="cw-stats">
+          <div className="cw-stats desk-cards">
             <div>
-              <b>{rows.length}</b>Hồ sơ đang theo dõi
+              <Users />
+              <span>Trẻ đang đồng hành</span>
+              <strong>{rows.length} trẻ</strong>
+              <small>Hồ sơ đang theo dõi</small>
             </div>
             <div>
-              <b>{total + view.invites + view.questions}</b>Cần xử lý
+              <ListChecks />
+              <span>Việc cần xử lý</span>
+              <strong>{total + view.invites + view.questions} việc chờ</strong>
+              <small>{tasks.length} gia đình có việc cần xử lý</small>
             </div>
-            <button onClick={onInvites}>
-              <b>{view.invites}</b>Lời mời
-            </button>
-            <button onClick={onQuestions}>
-              <b>{view.questions}</b>Câu hỏi chờ trả lời
+            <button disabled={!next} onClick={() => go(next.id)}>
+              <CalendarDays />
+              <span>Buổi tới gần nhất</span>
+              <strong>
+                {next
+                  ? next.appointment.slice(0, 16).replace("T", " · ")
+                  : "Chưa có lịch"}
+              </strong>
+              <small>{next?.nickname || "Lịch từ ghi chú đã lưu"}</small>
             </button>
           </div>
+          <article className="pending-work">
+            <h2>Cần xử lý</h2>
+            <button onClick={onInvites}>Lời mời mới · {view.invites}</button>
+            <button onClick={onQuestions}>
+              Câu hỏi chờ trả lời · {view.questions}
+            </button>
+            {tasks.map(({ r, actions }) => (
+              <div key={r.id}>
+                <strong>{r.nickname}</strong>
+                {actions.map(([n, text, index]) => (
+                  <button key={text} onClick={() => go(r.id, index)}>
+                    {n} {text} →
+                  </button>
+                ))}
+              </div>
+            ))}
+          </article>
           <div className="cw-family-heading">
             <h3>Gia đình đồng hành</h3>
             <span role="status">
@@ -741,10 +779,11 @@ export default function CaseWorkspace({ onQuestions, onInvites }) {
           </div>
           {!visible.length && <p>Chưa có hồ sơ phù hợp.</p>}
           {visible.map((r) => (
-            <article key={r.id} className="cw-family">
+            <article data-record={r.id} key={r.id} className="cw-family">
               <div className="cw-family-heading">
                 <h3>
-                  {r.nickname} · {r.contact}
+                  {r.nickname}
+                  {r.contact && " · " + r.contact}
                 </h3>
                 <div className="ex-badges">
                   <span data-state={r.flag === "ATTENTION" ? "PENDING" : ""}>

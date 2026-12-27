@@ -53,13 +53,13 @@ function CaseCard({ item, perform }) {
     });
   const pending = item.stage === "PENDING";
   return (
-    <article>
+    <article data-record={item.id}>
       <h3>
         {pending ? "Lời mời · " + item.id.slice(0, 8) : item.nickname} ·{" "}
         {states[item.stage]}
       </h3>
       <p>
-        {item.scope
+        {String(item.scope || "")
           .split(",")
           .map((k) => labels[k])
           .join(" · ")}
@@ -135,7 +135,7 @@ function CaseCard({ item, perform }) {
 function Moderate({ item, perform }) {
   const [ready, setReady] = useState(false);
   return (
-    <article>
+    <article data-record={item.id}>
       <h3>
         {item.sign} · {item.anonymous ? "Ẩn danh" : "Có thể hiển thị tên"}
       </h3>
@@ -203,109 +203,100 @@ function Moderate({ item, perform }) {
     </article>
   );
 }
-export default function ExpertPanel({ admin, inviteButton, content }) {
-  const [mode, setMode] = useState(""),
-    [rows, setRows] = useState(null),
+export default function ExpertPanel({ admin }) {
+  const [rows, setRows] = useState(null),
     [busy, setBusy] = useState(false),
-    [term, setTerm] = useState("");
-  const dialog = useRef(null),
-    token = useRef(0);
-  const url = admin ? "/admin/experts" : root;
-  async function open(next) {
-    const id = ++token.current;
-    setMode(next);
-    setRows(null);
-    setTerm("");
-    if (!dialog.current.open) dialog.current.showModal();
-    try {
-      const result = await api.get(url + "/" + next);
-      if (id === token.current) setRows(result);
-    } catch {
-      if (id === token.current) setRows(false);
-    }
-  }
+    [term, setTerm] = useState(""),
+    [reload, bump] = useState(0),
+    [stage, filter] = useState("");
+  useEffect(() => {
+    let live = true;
+    api
+      .get(admin ? "/admin/experts/community" : root + "/cases")
+      .then((list) => {
+        if (live) setRows(list);
+      })
+      .catch(() => {
+        if (live) setRows(false);
+      });
+    return () => {
+      live = false;
+    };
+  }, [admin, reload]);
   async function perform(path, data) {
     if (busy) return;
     setBusy(true);
     try {
       await api.post(path, data);
       toast.success("Đã ghi nhận");
-      if (dialog.current.open) await open(mode);
+      bump((x) => x + 1);
+      window.dispatchEvent(new Event("expert-activity"));
     } catch {
       toast.error("Chưa lưu được. Kiểm tra quyền và tải lại dữ liệu.");
     } finally {
       setBusy(false);
     }
   }
-  const title = admin ? "Duyệt tình huống gỡ rối" : "Gia đình đồng hành";
+  const visible = (rows || [])
+    .filter(
+      (r) =>
+        (!stage || r.stage === stage) &&
+        [r.nickname, r.id, r.sign, r.story, states[r.stage]]
+          .join(" ")
+          .toLowerCase()
+          .includes(term.toLowerCase()),
+    )
+    .sort(
+      (a, b) => Number(b.stage === "PENDING") - Number(a.stage === "PENDING"),
+    );
   return (
-    <div className="carebar">
-      {(!admin || content) && (
-        <button
-          ref={inviteButton}
-          onClick={() => open(admin ? "community" : "cases")}
-        >
-          {title}
-        </button>
-      )}
-      <button onClick={() => open("bell")}>Thông báo</button>
-      <dialog
-        ref={dialog}
-        onClose={() => {
-          token.current++;
-          setRows(null);
-        }}
-        aria-label={mode === "bell" ? "Thông báo" : title}
-      >
-        <div className="carehead">
-          <h2>{mode === "bell" ? "Thông báo" : title}</h2>
-          <button disabled={busy} onClick={() => open(mode)}>
-            Tải lại
-          </button>
-          <button onClick={() => dialog.current.close()}>Đóng</button>
-        </div>
-        <fieldset disabled={busy}>
-          {mode === "cases" && (
-            <input
-              type="search"
-              placeholder="Tìm tên con hoặc trạng thái"
-              value={term}
-              onChange={(e) => setTerm(e.target.value.toLowerCase())}
-            />
-          )}
-          {rows === false ? (
-            <p>Không tải được dữ liệu.</p>
-          ) : !rows ? (
-            <p>Đang tải…</p>
-          ) : !rows.length ? (
-            <p>Chưa có dữ liệu.</p>
+    <fieldset disabled={busy}>
+      <div className="desk-filters">
+        <input
+          type="search"
+          placeholder={
+            admin ? "Tìm tình huống" : "Tìm theo tên con hoặc mã lời mời"
+          }
+          value={term}
+          onChange={(ev) => setTerm(ev.target.value)}
+        />
+        {!admin && (
+          <select
+            aria-label="Trạng thái lời mời"
+            value={stage}
+            onChange={(ev) => filter(ev.target.value)}
+          >
+            <option value="">Tất cả trạng thái</option>
+            {Object.entries(states).map(([v, label]) => (
+              <option value={v} key={v}>
+                {label}
+              </option>
+            ))}
+          </select>
+        )}
+        <button onClick={() => bump((x) => x + 1)}>Làm mới</button>
+      </div>
+      {rows === false ? (
+        <p>Không tải được dữ liệu. Hãy bấm Làm mới.</p>
+      ) : !rows ? (
+        <p>Đang tải…</p>
+      ) : !visible.length ? (
+        <p className="ex-empty">
+          Chưa có {admin ? "tình huống" : "lời mời"} phù hợp.
+        </p>
+      ) : (
+        visible.map((item) =>
+          admin ? (
+            <Moderate key={item.id} item={item} perform={perform} />
           ) : (
-            rows.map((item) =>
-              mode === "bell" ? (
-                <article key={item.id}>
-                  {item.message}
-                  <br />
-                  <small>
-                    {new Date(item.created).toLocaleString("vi-VN")}
-                  </small>
-                </article>
-              ) : mode === "community" ? (
-                <Moderate key={item.id} item={item} perform={perform} />
-              ) : (
-                ((item.nickname || "") + " " + states[item.stage])
-                  .toLowerCase()
-                  .includes(term) && (
-                  <CaseCard
-                    key={item.id + item.revision}
-                    item={item}
-                    perform={perform}
-                  />
-                )
-              ),
-            )
-          )}
-        </fieldset>
-      </dialog>
-    </div>
+            <CaseCard
+              key={item.id + ":" + item.revision}
+              item={item}
+              perform={perform}
+            />
+          ),
+        )
+      )}
+    </fieldset>
   );
 }

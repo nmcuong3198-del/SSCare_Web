@@ -30,6 +30,7 @@ export default function FreePackage() {
   return (
     <section className="ex-free" aria-label="Gói chuyên gia">
       <div>
+        <small>Gói hiện hành</small>
         <strong>Gói miễn phí</strong>
         <p aria-live="polite">
           {state === "active"

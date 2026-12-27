@@ -1,3 +1,4 @@
+import ActivityBell from "@/features/experts/ActivityBell";
 import { useEffect, useState } from "react";
 import { FaBars, FaTimes } from "react-icons/fa";
 
@@ -31,7 +32,7 @@ export default function Header() {
 
           <div className="header-account">
             {user ? (
-              <UserMenu onNavigate={closeMenu} />
+              <><ActivityBell/><UserMenu onNavigate={closeMenu} /></>
             ) : (
               <GuestMenu onNavigate={closeMenu} />
             )}

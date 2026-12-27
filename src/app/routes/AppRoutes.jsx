@@ -59,8 +59,10 @@ export default function AppRoutes() {
           <Route path="/notifications/:code" element={<NotificationEditor />} />
         </Route>
 
-        <Route element={<ProtectedRoute roles={["ADMIN"]} />}>
+        <Route element={<ProtectedRoute roles={["ADMIN","SUPER_ADMIN"]} />}>
           <Route path="/expert-admin" element={<Experts admin />} />
+        </Route>
+        <Route element={<ProtectedRoute roles={["ADMIN"]} />}>
           <Route path="/psc-campaigns" element={<PscCampaigns />} />
           <Route path="/violation-reports" element={<ViolationReports />} />
           <Route path="/report" element={<OperationalReport />} />

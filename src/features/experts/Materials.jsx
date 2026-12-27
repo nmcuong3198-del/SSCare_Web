@@ -1,3 +1,4 @@
+import Breathing from "./Breathing";
 import { useState, useRef, useEffect } from "react";
 import api from "@/shared/services/http/axiosClient";
 import toast from "react-hot-toast";
@@ -173,6 +174,7 @@ export default function Materials({
   admin = false,
   value,
   onPick,
+  standalone = false,
   refreshKey,
 }) {
   const path = admin ? "/admin/experts/materials" : "/v1/experts/materials";
@@ -198,6 +200,21 @@ export default function Materials({
       alive = false;
     };
   }, [admin, path, refreshKey]);
+  useEffect(() => {
+    if (!standalone) return;
+    let live = true;
+    api
+      .get(path)
+      .then((list) => {
+        if (live) set(list);
+      })
+      .catch(() => {
+        if (live) set(false);
+      });
+    return () => {
+      live = false;
+    };
+  }, [path, standalone, refreshKey]);
   async function load() {
     wait(true);
     try {
@@ -205,7 +222,7 @@ export default function Materials({
       set(list);
       if (admin) setPending(list.filter((x) => x.state === "PENDING").length);
     } catch {
-      set(null);
+      set(false);
       toast.error("Không tải được tài liệu. Kiểm tra quyền chuyên gia.");
     } finally {
       wait(false);
@@ -253,6 +270,7 @@ export default function Materials({
   const list = (rows || []).filter(
     (r) =>
       (!onPick || r.assignable) &&
+      format !== "breath" &&
       (!format ||
         (format === "video") === Boolean(r.video || r.format === "YouTube")) &&
       (onPick || !stateFilter || r.state === stateFilter) &&
@@ -268,13 +286,21 @@ export default function Materials({
         .includes(query.toLowerCase()),
   );
   return (
-    <section className="materialShelf">
+    <section
+      className={
+        standalone ? "materialShelf standalone-shelf" : "materialShelf"
+      }
+    >
       <button type="button" disabled={busy} onClick={load}>
-        {admin
-          ? "Duyệt tài liệu thực hành"
-          : onPick
-            ? "Chọn video hoặc PDF"
-            : "Kho video và PDF"}
+        {standalone
+          ? rows === false
+            ? "Thử tải lại"
+            : "Làm mới kho"
+          : admin
+            ? "Duyệt tài liệu thực hành"
+            : onPick
+              ? "Chọn video hoặc PDF"
+              : "Kho video và PDF"}
       </button>
       {admin && pending !== null && (
         <button
@@ -295,69 +321,88 @@ export default function Materials({
           Bỏ tài liệu đã chọn
         </button>
       )}
+      {standalone && !rows && (
+        <p>
+          {rows === false ? "Không tải được tài liệu." : "Đang tải tài liệu…"}
+        </p>
+      )}
       {rows && (
         <fieldset disabled={busy}>
-          <button
-            type="button"
-            onClick={() => {
-              set(null);
-              search("");
-              setStateFilter("");
-              setFormat("");
-              edit(false);
-            }}
-          >
-            Thu gọn kho
-          </button>
+          {!standalone && (
+            <button
+              type="button"
+              onClick={() => {
+                set(null);
+                search("");
+                setStateFilter("");
+                setFormat("");
+                edit(false);
+              }}
+            >
+              Thu gọn kho
+            </button>
+          )}
           {!admin && !onPick && editing === false && (
             <button
               type="button"
               className="primary"
               onClick={() => edit(null)}
             >
-              Thêm tài liệu
+              + Thêm tài liệu mới
             </button>
           )}
           {editing !== false ? (
             <Draft previous={editing} save={save} cancel={() => edit(false)} />
           ) : (
             <>
-              <input
-                type="search"
-                aria-label="Tìm tài liệu"
-                placeholder="Tên, tác giả hoặc đối tượng"
-                value={query}
-                onChange={(e) => search(e.target.value)}
-              />
-              <div className="exgrid">
-                <select
-                  aria-label="Định dạng"
-                  value={format}
-                  onChange={(e) => setFormat(e.target.value)}
-                >
-                  <option value="">Tất cả định dạng</option>
-                  <option value="pdf">PDF</option>
-                  <option value="video">Video YouTube</option>
-                </select>
-                {!onPick && (
+              <div className={standalone ? "shelf-filters" : undefined}>
+                <input
+                  type="search"
+                  aria-label="Tìm tài liệu"
+                  placeholder="Tên, tác giả hoặc đối tượng"
+                  value={query}
+                  onChange={(e) => search(e.target.value)}
+                />
+                <div className="exgrid">
                   <select
-                    aria-label="Trạng thái tài liệu"
-                    value={stateFilter}
-                    onChange={(e) => setStateFilter(e.target.value)}
+                    aria-label="Định dạng"
+                    value={format}
+                    onChange={(e) => setFormat(e.target.value)}
                   >
-                    <option value="">Tất cả trạng thái</option>
-                    {Object.entries(labels)
-                      .filter(([key]) => !admin || key !== "DRAFT")
-                      .map(([key, v]) => (
-                        <option key={key} value={key}>
-                          {v}
-                        </option>
-                      ))}
+                    <option value="">Tất cả định dạng</option>
+                    {standalone && (
+                      <option value="breath">Bài thở tương tác</option>
+                    )}
+                    <option value="pdf">PDF</option>
+                    <option value="video">Video YouTube</option>
                   </select>
-                )}
+                  {!onPick && (
+                    <select
+                      aria-label="Trạng thái tài liệu"
+                      value={stateFilter}
+                      onChange={(e) => setStateFilter(e.target.value)}
+                    >
+                      <option value="">Tất cả trạng thái</option>
+                      {Object.entries(labels)
+                        .filter(([key]) => !admin || key !== "DRAFT")
+                        .map(([key, v]) => (
+                          <option key={key} value={key}>
+                            {v}
+                          </option>
+                        ))}
+                    </select>
+                  )}
+                </div>
               </div>
+              {standalone &&
+                (!format || format === "breath") &&
+                (!stateFilter || stateFilter === "APPROVED") && (
+                  <Breathing standalone admin={admin} query={query} />
+                )}
               <div className="ex-count" role="status">
-                {list.length} tài liệu
+                {format === "breath"
+                  ? "Bài thở tương tác"
+                  : list.length + " tài liệu PDF / video"}
                 {admin && (
                   <button
                     type="button"
@@ -382,143 +427,185 @@ export default function Materials({
                   Xóa bộ lọc
                 </button>
               </div>
-              {!list.length && <p>Chưa có tài liệu phù hợp.</p>}
+              {!list.length &&
+                (format !== "breath" ||
+                  (stateFilter && stateFilter !== "APPROVED")) && (
+                  <p>Chưa có tài liệu phù hợp.</p>
+                )}
+              {admin && standalone && list.length > 0 && (
+                <div className="doc-head" aria-hidden="true">
+                  <span>Tên tài liệu &amp; Đối tượng</span>
+                  <span>Định dạng</span>
+                  <span>Tác giả / Nguồn</span>
+                  <span>Phiên bản</span>
+                  <span>Đang dùng</span>
+                  <span>Trạng thái</span>
+                  <span>Thao tác</span>
+                </div>
+              )}
               {list.map((r) => (
-                <article key={r.id + r.state}>
-                  <h3>
-                    {r.title} · v{r.version} · {labels[r.state]}
-                  </h3>
-                  <p>
-                    {r.author_name} · {r.shared ? "Dùng chung" : "Riêng"} ·{" "}
-                    {r.format || (r.video ? "YouTube" : "PDF")} ·{" "}
-                    {time(r.submitted || r.created)}
-                  </p>
-                  {admin && (
+                <article
+                  className={admin && standalone ? "review-row" : undefined}
+                  data-record={r.id}
+                  key={r.id + r.state}
+                >
+                  <details
+                    className="material-detail"
+                    open={!admin || !standalone}
+                  >
+                    <summary className="doc-summary">
+                      <strong>
+                        {r.title}
+                        <small>{r.audience}</small>
+                      </strong>
+                      <span>
+                        {r.format || (r.video ? "Video YouTube" : "PDF")}
+                      </span>
+                      <span>{r.author_name || r.source}</span>
+                      <span>v{r.version}</span>
+                      <span>{r.plans ?? 0} kế hoạch</span>
+                      <span className="flag">{labels[r.state]}</span>
+                      <span>
+                        {r.state === "PENDING" ? "Xem & Duyệt" : "Chi tiết"}
+                      </span>
+                    </summary>
+                    <h3>
+                      <span className="flag">{r.video ? "Video" : "PDF"}</span>{" "}
+                      {r.title} · v{r.version} <small>{labels[r.state]}</small>
+                    </h3>
                     <p>
-                      {r.plans ?? 0} kế hoạch có hành động đang dùng phiên bản
-                      này
+                      {r.author_name} · {r.shared ? "Dùng chung" : "Riêng"} ·{" "}
+                      {r.format || (r.video ? "YouTube" : "PDF")} ·{" "}
+                      {time(r.submitted || r.created)}
                     </p>
-                  )}
-                  {r.retired_at && (
-                    <p>
-                      Đã ngừng giao mới · {time(r.retired_at)} ·{" "}
-                      {r.retirement_reason}
-                    </p>
-                  )}
-                  <p>Đối tượng · {r.audience}</p>
-                  <p>Nguồn · {r.source}</p>
-                  <p>{r.instruction}</p>
-                  {r.reason && (
-                    <p>
-                      {time(r.reviewed)} · {r.reason}
-                    </p>
-                  )}
-                  {admin && r.version > 1 && (
-                    <details>
-                      <summary>Lịch sử xét duyệt</summary>
-                      {rows
-                        .filter(
-                          (x) => x.series === r.series && x.version < r.version,
-                        )
-                        .map((x) => (
-                          <p key={x.id}>
-                            v{x.version} · {labels[x.state]} · {x.reason}
-                          </p>
-                        ))}
-                    </details>
-                  )}
-                  {r.state === "REVOKED" ? (
-                    <p>Đã thu hồi. Không thể mở nội dung này.</p>
-                  ) : (
-                    <Preview row={r} path={path} />
-                  )}
-                  {onPick ? (
-                    <button
-                      type="button"
-                      className="primary"
-                      onClick={() => onPick(r.id, r.title, r.version)}
-                    >
-                      {value === r.id ? "Đang chọn" : "Gắn tài liệu"}
-                    </button>
-                  ) : admin ? (
-                    ["PENDING", "APPROVED"].includes(r.state) && (
-                      <form onSubmit={(e) => decide(e, r)}>
-                        <select name="action" required defaultValue="">
-                          <option value="">Quyết định</option>
-                          {(r.state === "PENDING"
-                            ? ["APPROVED", "MORE", "REJECTED"]
-                            : r.retired_at
-                              ? ["REVOKED"]
-                              : ["RETIRE", "REVOKED"]
-                          ).map((op) => (
-                            <option value={op} key={op}>
-                              {labels[op]}
-                            </option>
+                    {admin && (
+                      <p>
+                        {r.plans ?? 0} kế hoạch có hành động đang dùng phiên bản
+                        này
+                      </p>
+                    )}
+                    {r.retired_at && (
+                      <p>
+                        Đã ngừng giao mới · {time(r.retired_at)} ·{" "}
+                        {r.retirement_reason}
+                      </p>
+                    )}
+                    <p>Đối tượng · {r.audience}</p>
+                    <p>Nguồn · {r.source}</p>
+                    <p>{r.instruction}</p>
+                    {r.reason && (
+                      <p>
+                        {time(r.reviewed)} · {r.reason}
+                      </p>
+                    )}
+                    {admin && r.version > 1 && (
+                      <details>
+                        <summary>Lịch sử xét duyệt</summary>
+                        {rows
+                          .filter(
+                            (x) =>
+                              x.series === r.series && x.version < r.version,
+                          )
+                          .map((x) => (
+                            <p key={x.id}>
+                              v{x.version} · {labels[x.state]} · {x.reason}
+                            </p>
                           ))}
-                        </select>
-                        <textarea
-                          name="reason"
-                          placeholder="Lý do"
-                          maxLength={1000}
-                          required
-                        />
-                        <button type="submit">
-                          {r.state === "APPROVED"
-                            ? "Xác nhận thay đổi"
-                            : "Xác nhận duyệt tài liệu"}
-                        </button>
-                      </form>
-                    )
-                  ) : (
-                    r.mine &&
-                    r.state !== "REVOKED" &&
-                    r.latest &&
-                    r.state !== "PENDING" && (
-                      <>
-                        <button type="button" onClick={() => edit(r)}>
-                          Sửa thành phiên bản mới
-                        </button>
-                        {r.state === "DRAFT" && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (
-                                window.confirm(
-                                  "Xóa bản nháp “" +
-                                    r.title +
-                                    "” · v" +
-                                    r.version +
-                                    "?",
+                      </details>
+                    )}
+                    {r.state === "REVOKED" ? (
+                      <p>Đã thu hồi. Không thể mở nội dung này.</p>
+                    ) : (
+                      <Preview row={r} path={path} />
+                    )}
+                    {onPick ? (
+                      <button
+                        type="button"
+                        className="primary"
+                        onClick={() => onPick(r.id, r.title, r.version)}
+                      >
+                        {value === r.id ? "Đang chọn" : "Gắn tài liệu"}
+                      </button>
+                    ) : admin ? (
+                      ["PENDING", "APPROVED"].includes(r.state) && (
+                        <form onSubmit={(e) => decide(e, r)}>
+                          <select name="action" required defaultValue="">
+                            <option value="">Quyết định</option>
+                            {(r.state === "PENDING"
+                              ? ["APPROVED", "MORE", "REJECTED"]
+                              : r.retired_at
+                                ? ["REVOKED"]
+                                : ["RETIRE", "REVOKED"]
+                            ).map((op) => (
+                              <option value={op} key={op}>
+                                {labels[op]}
+                              </option>
+                            ))}
+                          </select>
+                          <textarea
+                            name="reason"
+                            placeholder="Lý do"
+                            maxLength={1000}
+                            required
+                          />
+                          <button type="submit">
+                            {r.state === "APPROVED"
+                              ? "Xác nhận thay đổi"
+                              : "Xác nhận duyệt tài liệu"}
+                          </button>
+                        </form>
+                      )
+                    ) : (
+                      r.mine &&
+                      r.state !== "REVOKED" &&
+                      r.latest &&
+                      r.state !== "PENDING" && (
+                        <>
+                          <button type="button" onClick={() => edit(r)}>
+                            Sửa thành phiên bản mới
+                          </button>
+                          {r.state === "DRAFT" && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (
+                                  window.confirm(
+                                    "Xóa bản nháp “" +
+                                      r.title +
+                                      "” · v" +
+                                      r.version +
+                                      "?",
+                                  )
                                 )
-                              )
+                                  save(
+                                    "/" +
+                                      r.id +
+                                      "/delete-draft?version=" +
+                                      r.version,
+                                    {},
+                                  );
+                              }}
+                            >
+                              Xóa bản nháp
+                            </button>
+                          )}
+                          {r.state === "DRAFT" && (
+                            <button
+                              type="button"
+                              onClick={() =>
                                 save(
-                                  "/" +
-                                    r.id +
-                                    "/delete-draft?version=" +
-                                    r.version,
+                                  "/" + r.id + "/submit?version=" + r.version,
                                   {},
-                                );
-                            }}
-                          >
-                            Xóa bản nháp
-                          </button>
-                        )}
-                        {r.state === "DRAFT" && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              save(
-                                "/" + r.id + "/submit?version=" + r.version,
-                                {},
-                              )
-                            }
-                          >
-                            Gửi duyệt tài liệu
-                          </button>
-                        )}
-                      </>
-                    )
-                  )}
+                                )
+                              }
+                            >
+                              Gửi duyệt tài liệu
+                            </button>
+                          )}
+                        </>
+                      )
+                    )}
+                  </details>
                 </article>
               ))}
             </>

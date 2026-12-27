@@ -1,0 +1,123 @@
+.activityBell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  color: #1e3a8a;
+  z-index: 41;
+  font:
+    14px/1.45 Inter,
+    Arial,
+    sans-serif;
+}
+.activityBell button {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  border: none;
+  border-radius: 12px;
+}
+.activityBell button:hover,
+.activityBell button[aria-pressed="true"] {
+  background: #e5edff;
+}
+.activityBell button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+.activityBell .ab-trigger {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  justify-content: center;
+  border-radius: 50%;
+}
+.ab-trigger b {
+  position: absolute;
+  top: 0;
+  right: -1px;
+  background: #b62e26;
+  color: white;
+  font: 700 11px/18px Arial;
+  min-width: 18px;
+  padding: 0 2px;
+  border-radius: 18px;
+}
+.ab-list {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: -56px;
+  width: min(425px, 94vw);
+  max-height: 75dvh;
+  overflow: auto;
+  background: white;
+  box-shadow: 0 18px 54px #00236f29;
+  border-radius: 18px;
+  border: 1px solid #dde5f6;
+  text-align: left;
+  overscroll-behavior: contain;
+}
+.ab-list header,
+.ab-filters {
+  display: flex;
+  align-items: center;
+  padding: 10px 14px;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.ab-list header strong {
+  margin-right: auto;
+  font-size: 20px;
+}
+.ab-filters {
+  padding-top: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ab-filters button:last-child {
+  margin-left: auto;
+}
+.ab-list p {
+  padding: 16px;
+}
+.activityBell .ab-event {
+  width: 100%;
+  border-top: 1px solid #edf0f9;
+  border-radius: 0;
+  text-align: left;
+  padding: 14px 17px;
+  gap: 13px;
+}
+.ab-event > span {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  color: #334057;
+  overflow-wrap: anywhere;
+}
+.ab-event small,
+.ab-event time {
+  color: #52617a;
+  font-size: 12px;
+}
+.activityBell .ab-event[data-new="true"] {
+  background: #f0f5ff;
+  box-shadow: inset 3px 0 #3159bb;
+}
+.ab-event[data-new="true"] strong {
+  color: #00236f;
+}
+@media (max-width: 760px) {
+  .activityBell .ab-list {
+    position: fixed;
+    top: 64px;
+    right: 3vw;
+  }
+}
+.activityBell .ab-list {
+  padding: 0;
+}

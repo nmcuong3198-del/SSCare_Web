@@ -13,7 +13,7 @@ const publicMenus = [
 ];
 
 const adminMenus = [
-  { title: "Duyệt chuyên gia và phân bổ", path: "/expert-admin" },
+  { title: "Chuyên gia", path: "/expert-admin" },
   { title: "Bài viết", path: "/posts" },
   { title: "Báo cáo", path: "/report" },
   { title: "Xử lý báo cáo vi phạm", path: "/violation-reports" },
@@ -35,7 +35,7 @@ export default function Navigation({ onNavigate }) {
 function NavigationMenu({ pathname, onNavigate }) {
   const user = authService.getCurrentUser();
   const roles = user?.roles || [];
-  const isAdmin = roles.includes("ADMIN");
+  const isAdmin = roles.includes("ADMIN") || roles.includes("SUPER_ADMIN");
   const [adminOpen, setAdminOpen] = useState(false);
   const adminMenuRef = useRef(null);
 

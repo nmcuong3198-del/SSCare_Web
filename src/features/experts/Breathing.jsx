@@ -1,3 +1,5 @@
+import { fold } from "./search";
+import { Wind, Waves, Cloud, Leaf, Droplets } from "lucide-react";
 import { useState, useEffect } from "react";
 import api from "@/shared/services/http/axiosClient";
 import "./practice.css";
@@ -113,7 +115,13 @@ function Player({ item }) {
     </div>
   );
 }
-export default function Breathing({ admin = false, value, onPick }) {
+export default function Breathing({
+  admin = false,
+  value,
+  onPick,
+  standalone = false,
+  query = "",
+}) {
   const [rows, set] = useState(null),
     [id, select] = useState(value || ""),
     [retry, bump] = useState(0);
@@ -131,11 +139,17 @@ export default function Breathing({ admin = false, value, onPick }) {
       live = false;
     };
   }, [admin, retry]);
-  const item = rows && rows.find((x) => x.id === id);
+  const visible = (rows || []).filter((x) =>
+    fold(x.title + " " + x.hint).includes(fold(query)),
+  );
+  const item = visible.find((x) => x.id === id);
   return (
-    <details className="breathLibrary">
+    <details open={standalone} className="breathLibrary">
       <summary>
-        Tài liệu thực hành · Bài thở {item && " · " + item.title}
+        {standalone
+          ? "Bài tập thở tương tác tích hợp sẵn"
+          : "Tài liệu thực hành · Bài thở"}{" "}
+        {item && " · " + item.title}
       </summary>
       {rows === false ? (
         <button type="button" onClick={() => bump((x) => x + 1)}>
@@ -145,19 +159,34 @@ export default function Breathing({ admin = false, value, onPick }) {
         <p>Đang tải…</p>
       ) : (
         <>
-          {rows.map((x) => (
-            <button
-              type="button"
-              key={x.id}
-              className={x.id === id ? "primary" : ""}
-              onClick={() => {
-                select(x.id);
-                onPick?.(x.id);
-              }}
-            >
-              {x.title} · {x.hint}
-            </button>
-          ))}
+          <div className={standalone ? "breath-tiles" : undefined}>
+            {!visible.length && <p>Không có bài thở phù hợp.</p>}
+            {visible.map((x, i) => {
+              const Icon = [Wind, Waves, Cloud, Leaf, Droplets][i % 5];
+              return (
+                <button
+                  type="button"
+                  key={x.id}
+                  className={x.id === id ? "primary" : ""}
+                  onClick={() => {
+                    select(x.id);
+                    onPick?.(x.id);
+                  }}
+                >
+                  {standalone ? (
+                    <>
+                      <Icon />
+                      <strong>{x.title}</strong>
+                      <small>{x.hint}</small>
+                      <span>{id === x.id ? "Đang chọn" : "Tập thử →"}</span>
+                    </>
+                  ) : (
+                    x.title + " · " + x.hint
+                  )}
+                </button>
+              );
+            })}
+          </div>
           {onPick && (
             <button
               type="button"
