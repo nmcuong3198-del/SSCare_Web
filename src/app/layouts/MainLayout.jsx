@@ -16,7 +16,7 @@ export default function MainLayout() {
 
     return (
         <>
-            {!["/experts","/expert-admin"].includes(location.pathname) && <Header />}
+            <Header />
 
             <main>
                 <Outlet />

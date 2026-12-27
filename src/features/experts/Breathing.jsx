@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import api from "@/shared/services/http/axiosClient";
 import "./practice.css";
 const names = ["Hít vào", "Giữ hơi", "Thở ra", "Chờ"];
-function Player({ item }) {
+export function Player({ item }) {
   const [running, start] = useState(false),
     [elapsed, tick] = useState(0),
     [seconds, show] = useState(false),

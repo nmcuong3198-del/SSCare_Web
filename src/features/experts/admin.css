@@ -1,0 +1,86 @@
+.desk .workspace-tabs {background:#fff;border-top:1px solid #f2f4fa;border-bottom:1px solid #e4eaf7}
+.desk .workspace-tabs nav{max-width:1280px;margin:auto;padding:0 clamp(16px,4vw,52px);overflow-x:auto;scrollbar-width:thin}
+.desk .workspace-tabs button{font:600 14px/1.6 "Be Vietnam Pro",Arial,sans-serif;padding:15px 2px 12px}
+.desk.admin-desk{background:#f7f9fe;font-family:"Be Vietnam Pro",Arial,sans-serif}
+.desk.admin-desk .experts {padding-top:30px;font-size:14px;color:#142641}
+.admin-desk .experts .ad-title h1{font:700 clamp(23px,2.1vw,31px)/1.3 "Be Vietnam Pro",Arial,sans-serif;letter-spacing:-.6px;color:#11264a;margin:0 0 7px}
+.admin-desk .experts h2{font-size:19px;margin:0 0 12px;letter-spacing:-.3px}
+.admin-desk .ad-title,.admin-desk .ad-pages,.admin-desk .ad-toolbar,.admin-desk .ad-person,.admin-desk .ad-stats footer,.admin-desk .ad-filters,.admin-desk .ad-question form{display:flex;align-items:center;gap:12px}
+.admin-desk .ad-title {justify-content:space-between;margin-bottom:25px;flex-wrap:wrap}
+.admin-desk .ad-title p{margin:0;color:#525f73}
+.admin-desk .experts .ad-title>button,.admin-desk .experts .ad-grid button,.admin-desk .experts .ad-filters button,.admin-desk .experts .ad-toolbar button,.admin-desk .experts button.ad-primary{display:inline-flex;align-items:center;justify-content:center;color:#00286d;background:white;border:1px solid #1e3e7c;margin:0;padding:9px 14px;min-height:36px;gap:8px;border-radius:8px;font-size:13px;font-weight:500}
+.admin-desk .experts .ad-title>button{border:0;color:#354052}
+.admin-desk .experts .ad-title>button:has(.ad-badge){padding:0;background:transparent}
+.admin-desk .ad-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:20px;margin:0 0 30px}
+.admin-desk .experts .ad-stats>button,.admin-desk .ad-panel,.admin-desk .experts .ad-question,.admin-desk .ad-filters,.admin-desk .ad-grid,.admin-desk .ad-toolbar,.admin-desk .community-block{border-radius:13px;background:white;box-shadow:0 2px 6px #152d5505;border:1px solid #ecf0f8;padding:21px 22px}
+.admin-desk .experts .ad-stats>button{font:400 14px/1.5 "Be Vietnam Pro",Arial,sans-serif;text-align:left;color:#23334b;margin:0}
+.admin-desk .ad-stats>button>svg{float:right;color:#00236f;background:#e0e6ff;width:40px;height:40px;padding:10px;border-radius:10px}
+.admin-desk .ad-stats>button b{font-size:41px;color:#062f7b;letter-spacing:-1px;margin-right:4px}
+.admin-desk .ad-stats footer{justify-content:space-between;border-top:1px solid #e9edf6;background:none;margin-top:12px;padding:14px 0 0}
+.admin-desk .experts .ad-stats>button[aria-pressed=true]{border-color:#819ada}
+.admin-desk .ad-badge{display:inline-flex;align-items:center;gap:5px;background:#e6edff;color:#233f73;line-height:1.45;border-radius:22px;font:500 12px/1.45 "Be Vietnam Pro",Arial,sans-serif;padding:5px 10px}
+.admin-desk .ad-badge svg{flex:none}
+.admin-desk .ad-badge:is([data-state=PENDING],[data-state=RETURNED]){background:#ffe3af;color:#704400}
+.admin-desk .ad-badge:is([data-state=REJECTED],[data-state=REVOKED],[data-state=MORE],[data-state=video]){background:#ffe1df;color:#9e2428}
+.admin-desk .ad-badge:is([data-state=off],[data-state=pdf],[data-state=DRAFT]){background:#edf1f5;color:#465369}
+.admin-desk .ad-badge:is([data-state=APPROVED],[data-state=REJECTED],[data-state=PENDING],[data-state=RETURNED])::before{content:"";display:block;width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.admin-desk .ad-toolbar{border-radius:13px 13px 0 0;flex-wrap:wrap;gap:8px}
+.admin-desk .experts .ad-toolbar h2{margin:0 auto 0 0}
+.admin-desk .experts .ad-toolbar button{background:#eff3fc;border:0;border-radius:24px;min-height:32px}
+.admin-desk .experts button.ad-primary,.admin-desk .experts .ad-toolbar button[aria-pressed=true],.admin-desk .experts .ad-pages button[aria-current]{background:#00236f;color:white;border-color:#00236f}
+.admin-desk .ad-filters{align-items:end;gap:16px;margin-bottom:20px}
+.admin-desk .experts .ad-filters label,.admin-desk .experts .ad-question label{margin:0;flex:1;min-width:0;font-size:13px;font-weight:500}
+.admin-desk .experts .ad-filters label:first-child{flex:2.2}
+.admin-desk .experts .ad-filters button{height:42px;border-color:#ccd4e1}
+.admin-desk .experts .ad-filters :is(select,input[type=search]),.admin-desk .experts .ad-question select,.admin-desk .experts .ad-toolbar select{width:100%;border-radius:7px;height:42px;font-size:14px;margin:7px 0 0;background:#fafbff;border:1px solid #ccd4df;padding:9px 12px;color:#233550}
+.admin-desk .experts .ad-toolbar select{width:auto;height:36px;margin:0;padding:6px 10px;font-size:13px}
+.admin-desk .ad-search{display:block;position:relative}
+.admin-desk .ad-search svg{position:absolute;top:12px;left:12px;color:#667996}
+.admin-desk .experts .ad-filters input[type=search]{padding-left:38px}
+.admin-desk .ad-grid{padding:0;overflow:hidden;margin-bottom:22px}
+.admin-desk .ad-toolbar+.ad-grid{border-top:0;border-radius:0 0 13px 13px}
+.admin-desk .ad-grid table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}
+.admin-desk .ad-grid th,.admin-desk .ad-grid td{padding:16px 13px;vertical-align:middle;border-bottom:1px solid #ecf0f5;overflow-wrap:anywhere}
+.admin-desk .ad-grid th{background:#edf2ff;font-weight:600;color:#344765}
+.admin-desk .ad-grid tr:not(.ad-open)>:first-child{padding-left:20px;width:28%}
+.admin-desk .ad-grid tr:not(.ad-open)>:last-child{text-align:center;width:133px}
+.admin-desk .ad-grid small{display:block;color:#64728a;font-size:12px;margin-top:3px}
+.admin-desk .ad-person img,.admin-desk .ad-person b{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none;object-fit:cover;background:#e6edff;color:#234283}
+.admin-desk .ad-pages{padding:13px 20px;justify-content:flex-end;gap:5px;flex-wrap:wrap;color:#52647c;font-size:13px}
+.admin-desk .ad-pages>span:first-child{margin-right:auto}
+.admin-desk .experts .ad-pages button{border-color:#dbe4f0;min-width:33px;min-height:33px;padding:5px}
+.admin-desk .ad-empty{padding:30px;text-align:center;color:#66748a}
+.admin-desk .ad-panel,.admin-desk .community-block{margin-bottom:16px}
+.admin-desk .ad-question form{align-items:end;margin-top:16px}
+.admin-desk .experts .ad-question form button{min-height:42px}
+.admin-desk .ad-question small{font-size:13px;color:#637087}
+.admin-desk .experts .ad-question p{white-space:pre-line;color:#2a3952;margin-top:10px}
+.admin-desk .experts .ad-question .ad-warning{background:#fff6e7;border:1px solid #efd4a4;border-radius:9px;padding:12px;color:#784800}
+.admin-desk .experts .intake-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:10px 0 0}
+.admin-desk .experts .intake-row input{accent-color:#00236f;width:17px;height:17px}
+.admin-desk .ad-open{background:#f9fbff}
+.admin-desk .ad-open .exgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.admin-desk .ad-grid table:has(.ad-open){table-layout:fixed}
+.admin-desk .ad-grid .desk-highlight{outline-offset:-3px}
+@media(max-width:920px){
+ .admin-desk .ad-grid :is(table,tbody,tr,td){display:block;width:100%;box-sizing:border-box}
+ .admin-desk .ad-grid thead{display:none}
+ .admin-desk .ad-grid tr:not(.ad-open)>td[data-col]{display:flex;align-items:center;text-align:left;justify-content:space-between;gap:8px;padding:7px 16px;width:100%;border:0}
+ .admin-desk .ad-grid tr:not(.ad-open)>td[data-col]:not(:first-child,:last-child)::before{content:attr(data-col);font-size:12px;color:#60728d;flex:none}
+ .admin-desk .ad-grid tr:not(.ad-open)>td:first-child{padding-top:16px;background:#f2f5fe;padding-bottom:14px}
+ .admin-desk .ad-grid tr:not(.ad-open)>td:last-child{padding-bottom:16px;justify-content:flex-end}
+ .admin-desk .ad-filters{flex-wrap:wrap;gap:10px}
+ .admin-desk .experts .ad-filters label{flex:1 1 140px}
+ .admin-desk .experts .ad-filters label:first-child{flex:1 1 100%}
+ .admin-desk .experts .ad-toolbar h2{width:100%}
+ .admin-desk .ad-title{gap:10px}
+ .admin-desk .ad-stats{gap:12px;margin-bottom:16px}
+ .admin-desk .ad-pages>span:first-child{width:100%}
+ .admin-desk .ad-question form{align-items:stretch;flex-direction:column}
+ .admin-desk .ad-open .exgrid{grid-template-columns:1fr}
+}
+@media(max-width:780px){
+ .admin-desk .workspace-tabs nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;padding:4px 12px}
+ .admin-desk .workspace-tabs nav button{font-size:12px;line-height:1.35;min-height:44px;text-align:left;white-space:normal;padding:8px 0 6px;gap:5px}
+ .admin-desk .workspace-tabs nav button svg{flex:none;width:16px}
+}

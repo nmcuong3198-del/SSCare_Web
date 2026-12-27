@@ -55,6 +55,7 @@ export default function UserMenu({ onNavigate }) {
       <button
         type="button"
         className="user-info"
+        aria-label={"Tài khoản " + (user?.fullName || user?.username || "")}
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
       >

@@ -1,3 +1,4 @@
+import { AdminHome, People, Assignments } from "./AdminDesk";
 import FreePackage from "./FreePackage";
 import { fold } from "./search";
 import ExpertDuties from "./ExpertDuties";
@@ -14,9 +15,10 @@ import "./experts.css";
 import { useSearchParams } from "react-router-dom";
 import auth from "@/features/auth/services/authService";
 import Library from "../library/Library";
-import { WorkspaceBar, AdminHome, FocusRecord } from "./WorkspaceBar";
+import { WorkspaceBar, FocusRecord } from "./WorkspaceBar";
 import { LockKeyhole, Globe, GraduationCap, Camera } from "lucide-react";
 import "./desk.css";
+import "./admin.css";
 
 const root = "/v1/experts",
   adminPath = "/admin/experts";
@@ -143,7 +145,9 @@ function Profile({ p, save }) {
       }
       setPhoto(url);
     } catch {
-      toast.error("Không đọc được ảnh. Vui lòng chọn ảnh JPEG hoặc PNG hợp lệ.");
+      toast.error(
+        "Không đọc được ảnh. Vui lòng chọn ảnh JPEG hoặc PNG hợp lệ.",
+      );
     } finally {
       setReading(false);
     }
@@ -451,142 +455,97 @@ function Review({ p, save, operations, profile }) {
     </button>
   );
   return (
-    <article data-record={p.id} className="ex-person">
-      <details>
-        <summary>
-          <span className="ex-avatar" aria-hidden="true">
-            {p.photo ? (
-              <img
-                className="ex-photo"
-                alt=""
-                src={"data:image/jpeg;base64," + p.photo}
-              />
-            ) : (
-              (p.form.name || "?")
-                .trim()
-                .split(/\s+/)
-                .slice(-2)
-                .map((word) => word[0])
-                .join("")
-                .toUpperCase()
+    <div className="person-review">
+      {" "}
+      {profile && (
+        <p>
+          {p.package_code === "FREE"
+            ? "Gói miễn phí · Đang sử dụng"
+            : "Chưa chọn gói"}
+        </p>
+      )}
+      {profile && (
+        <>
+          <Fields form={p.form} />
+          <Evidence
+            p={p}
+            base={adminPath + "/" + p.id}
+            admin
+            download={download}
+          />
+          {p.attached && (
+            <button
+              onClick={() =>
+                download(adminPath + "/" + p.id + "/evidence/" + p.revision)
+              }
+            >
+              Tải minh chứng
+            </button>
+          )}
+          <p>{p.reason}</p>
+        </>
+      )}
+      {p.status === "PENDING" && (
+        <>
+          <label>
+            <input
+              type="checkbox"
+              checked={confirmed}
+              onChange={(e) => setConfirmed(e.target.checked)}
+            />{" "}
+            Tôi đã đối chiếu thông tin, kinh nghiệm và từng minh chứng với bản
+            gốc.
+          </label>
+          <label>
+            Mục yêu cầu bổ sung
+            <select
+              value={section}
+              onChange={(e) => setSection(e.target.value)}
+            >
+              <option value="">Chọn mục khi yêu cầu bổ sung</option>
+              {[
+                "Thông tin cá nhân",
+                "Văn bằng",
+                "Kinh nghiệm",
+                "Đào tạo tham vấn",
+                "Thực hành",
+                "Trẻ và gia đình",
+              ].map((k) => (
+                <option key={k}>{k}</option>
+              ))}
+            </select>
+          </label>
+        </>
+      )}
+      <textarea
+        maxLength={1950}
+        placeholder="Mục cần sửa và lý do"
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+      />
+      {p.status === "PENDING" && (
+        <>
+          {act("APPROVED", "Duyệt")}
+          {act("RETURNED", "Yêu cầu bổ sung", true)}
+          {act("REJECTED", "Từ chối", true)}
+        </>
+      )}
+      {operations && p.approved && (
+        <>
+          <p>Bản công khai · {p.public_name}</p>
+          {p.active &&
+            act(
+              p.intake ? "DISABLE" : "ENABLE",
+              p.intake ? "Tắt nhận câu hỏi" : "Bật nhận câu hỏi",
             )}
-          </span>
-          <span className="ex-person-name">
-            {p.form.name || "Chưa đặt tên"}
-            <small>
-              {p.form.title || (p.public_name !== p.form.name && p.public_name)}
-              {profile && (
-                <span className="desk-contact">
-                  {[p.form.email, p.form.phone].filter(Boolean).join(" · ")}
-                </span>
-              )}
-            </small>
-          </span>
-          <span className="ex-badges">
-            {profile && <span data-state={p.status}>{status[p.status]}</span>}
-            {p.resubmitted && <span>Đã bổ sung</span>}
-            {p.approved && p.active && (
-              <span data-state="APPROVED">Đang hoạt động</span>
-            )}
-            {p.approved && p.affected != null && (
-              <span>{p.affected} ca đồng hành</span>
-            )}
-            {!p.active && <span data-state="PAUSED">Tạm ngừng</span>}
-            {operations && p.active && p.approved && (
-              <span>{p.intake ? "Đang nhận câu hỏi" : "Tắt nhận câu hỏi"}</span>
-            )}
-          </span>
-        </summary>
-        {profile && (
-          <p>
-            {p.package_code === "FREE"
-              ? "Gói miễn phí · Đang sử dụng"
-              : "Chưa chọn gói"}
-          </p>
-        )}
-        {profile && (
-          <>
-            <Fields form={p.form} />
-            <Evidence
-              p={p}
-              base={adminPath + "/" + p.id}
-              admin
-              download={download}
-            />
-            {p.attached && (
-              <button
-                onClick={() =>
-                  download(adminPath + "/" + p.id + "/evidence/" + p.revision)
-                }
-              >
-                Tải minh chứng
-              </button>
-            )}
-            <p>{p.reason}</p>
-          </>
-        )}
-        {p.status === "PENDING" && (
-          <>
-            <label>
-              <input
-                type="checkbox"
-                checked={confirmed}
-                onChange={(e) => setConfirmed(e.target.checked)}
-              />{" "}
-              Tôi đã đối chiếu thông tin, kinh nghiệm và từng minh chứng với bản
-              gốc.
-            </label>
-            <label>
-              Mục yêu cầu bổ sung
-              <select
-                value={section}
-                onChange={(e) => setSection(e.target.value)}
-              >
-                <option value="">Chọn mục khi yêu cầu bổ sung</option>
-                {[
-                  "Thông tin cá nhân",
-                  "Văn bằng",
-                  "Kinh nghiệm",
-                  "Đào tạo tham vấn",
-                  "Thực hành",
-                  "Trẻ và gia đình",
-                ].map((k) => (
-                  <option key={k}>{k}</option>
-                ))}
-              </select>
-            </label>
-          </>
-        )}
-        <textarea
-          maxLength={1950}
-          placeholder="Mục cần sửa và lý do"
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-        />
-        {p.status === "PENDING" && (
-          <>
-            {act("APPROVED", "Duyệt")}
-            {act("RETURNED", "Yêu cầu bổ sung", true)}
-            {act("REJECTED", "Từ chối", true)}
-          </>
-        )}
-        {operations && p.approved && (
-          <>
-            <p>Bản công khai · {p.public_name}</p>
-            {p.active &&
-              act(
-                p.intake ? "DISABLE" : "ENABLE",
-                p.intake ? "Tắt nhận câu hỏi" : "Bật nhận câu hỏi",
-              )}
-            {act(
-              p.active ? "PAUSE" : "RESUME",
-              p.active ? "Tạm ngừng" : "Khôi phục",
-              p.active,
-            )}
-          </>
-        )}
-      </details>
-    </article>
+          {act(
+            p.active ? "PAUSE" : "RESUME",
+            p.active ? "Tạm ngừng" : "Khôi phục",
+            p.active,
+          )}
+        </>
+      )}
+    </div>
   );
 }
 function Ticket({ q, save }) {
@@ -662,9 +621,6 @@ export default function Experts({ admin = false }) {
 }
 function Desk({ admin }) {
   const [stage, setStage] = useState("");
-  const [review, setReview] = useState("");
-  const [activity, setActivity] = useState("");
-  const [title, setTitle] = useState("");
   const [params, setParams] = useSearchParams();
   const [reload, setReload] = useState(0),
     [data, setData] = useState(null),
@@ -684,7 +640,7 @@ function Desk({ admin }) {
               ? api.get(adminPath + "/operations").then((rows) =>
                   rows.map((p) => ({
                     ...p,
-                    form: { name: p.public_name },
+                    form: { name: p.public_name, title: p.title },
                     status: "APPROVED",
                   })),
                 )
@@ -733,28 +689,6 @@ function Desk({ admin }) {
     items = data?.items || [];
   const working = !admin && profiles[0]?.approved && profiles[0]?.active;
   const available = profiles.filter((p) => p.status !== "DRAFT" || p.approved);
-  function filterReview(next) {
-    setReview(next);
-    setTitle("");
-    setActivity("");
-    setFilter("");
-  }
-  const shown = available.filter(
-    (p) =>
-      (!review ||
-        (review === "RESUBMITTED" ? p.resubmitted : p.status === review)) &&
-      (!activity || (activity === "active") === p.active) &&
-      (!title || title === p.form.title) &&
-      fold(
-        [
-          p.form.name,
-          p.form.email,
-          p.form.phone,
-          p.form.title,
-          status[p.status],
-        ].join(" "),
-      ).includes(fold(filter)),
-  );
   const tickets = items.filter(
     (q) =>
       (!stage || q.stage === stage) &&
@@ -782,15 +716,18 @@ function Desk({ admin }) {
     ? params.get("tab")
     : allowed[0];
   const second = tab === "questions" || tab === "assign";
-  function go(next, target) {
-    setParams({ tab: next, ...(target ? { target } : {}) });
+  function go(next, target, pending = false) {
+    setParams({
+      tab: next,
+      ...(target ? { target } : {}),
+      ...(pending ? { pending: "1" } : {}),
+    });
     setStage("");
     setFilter("");
-    filterReview("");
     window.scrollTo(0, 0);
   }
   return (
-    <div className="desk">
+    <div className={admin ? "desk admin-desk" : "desk"}>
       <WorkspaceBar
         admin={admin}
         allowed={allowed}
@@ -800,7 +737,12 @@ function Desk({ admin }) {
           items.filter((i) => ["FIRST", "SECOND"].includes(i.stage)).length
         }
       />
-      <div className="experts" key={tab}>
+      <div
+        className="experts"
+        key={
+          tab + ":" + (params.get("target") || "") + ":" + params.has("pending")
+        }
+      >
         <FocusRecord
           target={params.get("target")}
           eventId={params.get("event")}
@@ -816,7 +758,6 @@ function Desk({ admin }) {
             <AdminHome
               key={reload}
               profiles={available}
-              items={items}
               allowed={allowed}
               go={go}
               profile={profile}
@@ -827,6 +768,39 @@ function Desk({ admin }) {
             )}
             {profile && <ScaleLicenses admin />}
           </>
+        ) : tab === "people" ? (
+          <People
+            rows={available}
+            profile={profile}
+            target={params.get("target")}
+            pending={params.has("pending")}
+            busy={busy}
+            render={(p) => (
+              <Review
+                key={p.id + p.revision}
+                p={p}
+                save={save}
+                profile={profile}
+                operations={operations}
+              />
+            )}
+          />
+        ) : tab === "assign" ? (
+          <>
+            <Assignments
+              profiles={profiles}
+              items={items}
+              save={save}
+              busy={busy}
+              refresh={() => setReload((x) => x + 1)}
+            />
+            {content && (
+              <section className="community-block">
+                <h2>Duyệt Tình huống gỡ rối</h2>
+                <ExpertPanel admin />
+              </section>
+            )}
+          </>
         ) : tab === "work" ? (
           <CaseWorkspace
             onInvites={() => go("invites")}
@@ -836,11 +810,23 @@ function Desk({ admin }) {
           <ExpertPanel admin={admin} />
         ) : tab === "materials" ? (
           <>
-            <Materials standalone admin={admin} refreshKey={reload} />
+            <Materials
+              standalone
+              admin={admin}
+              refreshKey={reload}
+              target={params.get("target")}
+              pendingOnly={params.has("pending")}
+            />
+            {admin && content && !operations && (
+              <section className="community-block">
+                <h2>Duyệt Tình huống gỡ rối</h2>
+                <ExpertPanel admin />
+              </section>
+            )}
           </>
         ) : tab === "articles" ? null : (
           <>
-            {(admin || second) && (
+            {second && (
               <button
                 className="desk-refresh"
                 onClick={() => setReload((x) => x + 1)}
@@ -849,34 +835,6 @@ function Desk({ admin }) {
               </button>
             )}
             <fieldset disabled={busy}>
-              {admin && !second && profile && (
-                <section className="ex-queue" aria-label="Tổng quan hồ sơ">
-                  {[
-                    ["", "Tất cả hồ sơ", available.length],
-                    [
-                      "PENDING",
-                      "Hồ sơ chờ duyệt",
-                      available.filter((p) => p.status === "PENDING").length,
-                    ],
-                    [
-                      "RESUBMITTED",
-                      "Trong đó đã bổ sung",
-                      available.filter((p) => p.resubmitted).length,
-                    ],
-                  ].map(([value, label, count]) => (
-                    <button
-                      key={value}
-                      type="button"
-                      aria-pressed={review === value}
-                      onClick={() => filterReview(value)}
-                    >
-                      <span>
-                        {label} <b>{count}</b>
-                      </span>
-                    </button>
-                  ))}
-                </section>
-              )}
               {second && (
                 <div className="stage-tabs">
                   {["", ...new Set(items.map((q) => q.stage))].map((k) => (
@@ -891,109 +849,21 @@ function Desk({ admin }) {
                   ))}
                 </div>
               )}
-              {(admin || second) && (
+              {second && (
                 <input
                   type="search"
                   value={filter}
-                  onChange={(e) => setFilter(e.target.value.toLowerCase())}
-                  aria-label={second ? "Tìm câu hỏi" : "Tìm hồ sơ"}
-                  placeholder={
-                    second
-                      ? "Tìm nội dung, chủ đề hoặc trạng thái"
-                      : profile
-                        ? "Tìm tên, email hoặc số điện thoại"
-                        : "Tìm tên chuyên gia"
-                  }
+                  onChange={(ev) => setFilter(ev.target.value)}
+                  aria-label="Tìm câu hỏi"
+                  placeholder="Tìm nội dung, chủ đề hoặc trạng thái"
                 />
               )}
               {!second ? (
-                admin ? (
-                  <>
-                    <div className="exgrid ex-filter">
-                      {profile && (
-                        <>
-                          <select
-                            aria-label="Chức danh"
-                            value={title}
-                            onChange={(e) => setTitle(e.target.value)}
-                          >
-                            <option value="">Tất cả chức danh</option>
-                            {[
-                              ...new Set(
-                                available
-                                  .map((p) => p.form.title)
-                                  .filter(Boolean),
-                              ),
-                            ].map((t) => (
-                              <option key={t}>{t}</option>
-                            ))}
-                          </select>
-                          <select
-                            aria-label="Trạng thái hồ sơ"
-                            value={review}
-                            onChange={(e) => setReview(e.target.value)}
-                          >
-                            <option value="">Tất cả trạng thái hồ sơ</option>
-                            <option value="RESUBMITTED">
-                              Chờ duyệt sau bổ sung
-                            </option>
-                            {[
-                              "DRAFT",
-                              "PENDING",
-                              "APPROVED",
-                              "RETURNED",
-                              "REJECTED",
-                            ].map((t) => (
-                              <option key={t} value={t}>
-                                {status[t]}
-                              </option>
-                            ))}
-                          </select>
-                        </>
-                      )}
-                      <select
-                        aria-label="Hoạt động"
-                        value={activity}
-                        onChange={(e) => setActivity(e.target.value)}
-                      >
-                        <option value="">Tất cả hoạt động</option>
-                        <option value="active">Đang hoạt động</option>
-                        <option value="paused">Tạm ngừng</option>
-                      </select>
-                    </div>
-                    <div className="ex-count" role="status">
-                      <span>
-                        {shown.length} / {available.length} hồ sơ
-                      </span>
-                      <button type="button" onClick={() => filterReview("")}>
-                        Xóa bộ lọc
-                      </button>
-                    </div>
-                    {!shown.length && (
-                      <div className="ex-empty">
-                        <strong>Không có hồ sơ phù hợp.</strong>
-                        <p>
-                          Thử đổi từ khóa hoặc xóa bộ lọc để xem lại danh sách.
-                        </p>
-                      </div>
-                    )}
-                    {shown.map((p) => (
-                      <Review
-                        operations={operations}
-                        profile={profile}
-                        key={p.id + p.revision}
-                        p={p}
-                        save={save}
-                      />
-                    ))}
-                  </>
-                ) : (
-                  <Profile
-                    p={profiles[0]}
-                    key={profiles[0]?.revision}
-                    save={save}
-                  />
-                )
+                <Profile
+                  p={profiles[0]}
+                  key={profiles[0]?.revision}
+                  save={save}
+                />
               ) : data.items === null ? (
                 <p role="alert">Không tải được hộp thư. Hãy bấm Làm mới.</p>
               ) : tickets.length === 0 ? (
@@ -1001,58 +871,9 @@ function Desk({ admin }) {
                   {filter ? "Không có câu hỏi phù hợp." : "Chưa có câu hỏi."}
                 </p>
               ) : (
-                tickets.map((q) =>
-                  admin ? (
-                    <article data-record={q.id} key={q.id + q.revision}>
-                      <span className="flag">{q.topic}</span>{" "}
-                      {q.created && (
-                        <time>
-                          {new Date(q.created).toLocaleString("vi-VN")}
-                        </time>
-                      )}
-                      <h3>{q.sign}</h3>
-                      <p>
-                        {status[q.stage]} · Lo ngại an toàn: {q.safety}
-                      </p>
-                      <p>
-                        Phụ trách ·{" "}
-                        {profiles.find((p) => p.id === q.expert)?.public_name ||
-                          "Chờ phân bổ"}
-                      </p>
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          save(adminPath + "/queue/" + q.id, {
-                            revision: q.revision,
-                            expert: new FormData(e.currentTarget).get("expert"),
-                          });
-                        }}
-                      >
-                        <select required name="expert">
-                          <option value="">Chọn chuyên gia</option>
-                          {profiles
-                            .filter(
-                              (p) =>
-                                p.approved &&
-                                p.active &&
-                                p.intake &&
-                                p.id !== q.expert,
-                            )
-                            .map((p) => (
-                              <option key={p.id} value={p.id}>
-                                {p.public_name}
-                              </option>
-                            ))}
-                        </select>
-                        <button className="primary">
-                          {q.expert ? "Gán lại" : "Phân bổ"}
-                        </button>
-                      </form>
-                    </article>
-                  ) : (
-                    <Ticket key={q.id + q.revision} q={q} save={save} />
-                  ),
-                )
+                tickets.map((q) => (
+                  <Ticket key={q.id + q.revision} q={q} save={save} />
+                ))
               )}
             </fieldset>
             {working && !second && <ScaleLicenses admin={false} />}

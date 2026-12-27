@@ -14,22 +14,13 @@
 .desk * {
   box-sizing: border-box;
 }
-.desk-mast {
-  background: white;
-  position: sticky;
-  top: 0;
-  z-index: 100;
-  box-shadow: 0 2px 12px #122d5e0c;
-}
-.desk-inner,
+
 .desk-intro,
 .desk .experts {
   max-width: 1280px;
   margin: auto;
   padding: 0 clamp(16px, 4vw, 52px);
 }
-.desk-inner,
-.desk-user,
 .desk nav,
 .desk nav button,
 .desk-title,
@@ -41,37 +32,7 @@
   align-items: center;
   gap: 14px;
 }
-.desk-inner {
-  min-height: 78px;
-  justify-content: space-between;
-  max-width: 1490px;
-  flex-wrap: wrap;
-}
-.desk-inner .logo-service-type {
-  display: none;
-}
-.desk-inner .logo-image {
-  width: 40px;
-  height: 40px;
-}
-.desk-inner .logo-text {
-  color: #1e3a8a;
-  font-size: 24px;
-  font-weight: 800;
-}
-.desk-user a {
-  color: #465a7a;
-  text-decoration: none;
-  font-size: 13px;
-}
-.desk-user .user-info {
-  color: var(--ink);
-  border: 0;
-  font:
-    600 14px Inter,
-    Arial,
-    sans-serif;
-}
+
 .desk nav {
   align-self: stretch;
   gap: 24px;
@@ -330,30 +291,7 @@
   width: auto;
   flex: 1 1 180px;
 }
-.desk .desk-table > button {
-  display: grid;
-  grid-template-columns: 2fr 1.5fr 1fr 1fr auto;
-  color: var(--ink);
-  align-items: center;
-  width: 100%;
-  padding: 18px 10px;
-  text-align: left;
-  border-top: 1px solid var(--line);
-  background: white;
-  border-radius: 0;
-  gap: 10px;
-  margin: 0;
-}
-.desk .desk-table > button:hover {
-  background: #f4f7ff;
-}
-.desk .desk-table small {
-  color: #2856a4;
-  font-size: 13px;
-}
-.desk .desk-table time {
-  color: #67738d;
-}
+
 .desk .breathLibrary summary {
   color: var(--blue);
   font-size: 18px;
@@ -398,17 +336,7 @@
 .desk .experts > fieldset {
   clear: both;
 }
-@media (max-width: 1190px) {
-  .desk-inner {
-    gap: 0;
-    padding-top: 10px;
-  }
-  .desk-inner nav {
-    order: 3;
-    width: 100%;
-    justify-content: center;
-  }
-}
+
 @media (max-width: 760px) {
   .desk nav {
     overflow-x: auto;
@@ -419,17 +347,7 @@
   .desk nav button {
     font-size: 14px;
   }
-  .desk-user {
-    gap: 5px;
-  }
-  .desk-user .user-info span,
-  .desk-user a,
-  .desk-inner .logo-copy .logo-text {
-    font-size: 12px;
-  }
-  .desk-user .user-info span {
-    display: none;
-  }
+
   .desk .desk-title {
     display: grid;
     padding-top: 20px;
@@ -455,9 +373,7 @@
     padding: 10px 7px;
     margin: 0;
   }
-  .desk .desk-table > button {
-    grid-template-columns: 1fr auto;
-  }
+
   .desk .desk-cards,
   .desk .breath-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -497,32 +413,15 @@
 .desk .shelf-filters .exgrid select {
   width: 100%;
 }
-.desk .desk-user {
-  margin-left: auto;
-}
-.desk .desk-inner nav {
-  margin-left: auto;
-}
+
 @media (min-width: 1000px) {
   .desk .verify .ex-profile-block:first-child .exgrid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-@media (max-width: 1390px) {
-  .desk .admin-inner {
-    padding-top: 10px;
-    gap: 0;
-  }
-  .desk .admin-inner nav {
-    order: 3;
-    width: 100%;
-    justify-content: center;
-  }
-}
+
 @media (max-width: 780px) {
-  .desk .admin-inner nav {
-    justify-content: flex-start;
-  }
+
   .desk .shelf-filters {
     grid-template-columns: 1fr;
     gap: 0;
@@ -592,47 +491,7 @@
 .desk .desk-highlight {
   scroll-margin-top: 135px;
 }
-.materialShelf .doc-summary {
-  display: none;
-}
-.desk .experts .review-row {
-  padding: 0 16px;
-  margin: 0 0 6px;
-  border-radius: 12px;
-}
-.desk .review-row .material-detail {
-  background: transparent;
-  border: 0;
-  padding: 0;
-  margin: 0;
-}
-.desk .review-row .doc-summary,
-.desk .doc-head {
-  display: grid;
-  align-items: center;
-  gap: 12px;
-  grid-template-columns: 2.1fr 1fr 1.3fr 0.8fr 0.9fr 1fr 1fr;
-  font-size: 14px;
-  padding: 17px 0;
-  list-style: none;
-}
-.desk .review-row .doc-summary small {
-  display: block;
-  font-weight: 400;
-  color: #52617a;
-}
-.desk .doc-head {
-  padding: 14px 16px;
-  background: #e8eef9;
-  border-radius: 10px;
-  font-weight: 600;
-}
-.desk .doc-summary span:last-child {
-  color: #164ba1;
-}
-.desk .review-row details[open] {
-  padding-bottom: 12px;
-}
+
 .desk .lib-intro > div:first-child {
   display: none;
 }
@@ -650,16 +509,7 @@
   }
 }
 @media (max-width: 920px) {
-  .desk .doc-head {
-    display: none;
-  }
-  .desk .review-row .doc-summary {
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-  .desk .review-row .doc-summary strong {
-    grid-column: 1/-1;
-  }
+
   .desk .desk-cards.cw-stats {
     grid-template-columns: 1fr 1fr;
   }

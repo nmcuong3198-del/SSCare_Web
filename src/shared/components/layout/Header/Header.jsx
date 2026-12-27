@@ -30,15 +30,21 @@ export default function Header() {
         <div className={`header-menu ${menuOpen ? "is-open" : ""}`}>
           <Navigation onNavigate={closeMenu} />
 
-          <div className="header-account">
-            {user ? (
-              <><ActivityBell/><UserMenu onNavigate={closeMenu} /></>
-            ) : (
+          {!user && (
+            <div className="header-account">
               <GuestMenu onNavigate={closeMenu} />
-            )}
-          </div>
+            </div>
+          )}
         </div>
-
+        {user && (
+          <div
+            className="header-account signed-account"
+            onClickCapture={closeMenu}
+          >
+            <ActivityBell />
+            <UserMenu onNavigate={closeMenu} />
+          </div>
+        )}
         <button
           type="button"
           className="mobile-menu-toggle"

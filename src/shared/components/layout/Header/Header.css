@@ -328,3 +328,36 @@
     padding: 12px 14px;
   }
 }
+
+.header .signed-account {
+ display:flex;
+ align-items:center;
+ gap:12px;
+ margin:0;
+ padding:0;
+ border:0;
+}
+.header .signed-account .user-info {display:flex;align-items:center;padding:0}
+.header .signed-account .user-info svg {display:block}
+.header .signed-account .dropdown {position:absolute;right:0;top:calc(100% + 14px);width:220px;background:white;box-shadow:0 8px 30px #10265322}
+.header .signed-account .activityBell {flex:none}
+@media(max-width:1150px){
+ .header .signed-account {margin-left:auto}
+ .header .signed-account + .mobile-menu-toggle {margin-left:0}
+ .header .signed-account .ab-list {position:fixed;right:3vw;top:74px}
+}
+@media(max-width:760px){
+ .header .signed-account .user-info span,.header .signed-account .user-info svg:last-child {display:none}
+ .header .signed-account {gap:5px}
+ .header .header-container:has(.signed-account){gap:10px}
+ .header .signed-account .user-info svg:first-child {width:28px;height:28px}
+}
+@media(max-width:420px){
+ .header .header-container:has(.signed-account) .logo-image {width:34px;height:36px}
+ .header .header-container:has(.signed-account) .logo-text {font-size:21px}
+ .header .header-container:has(.signed-account) .logo-service-type {font-size:12px}
+}
+@media(min-width:1151px) and (max-width:1360px){
+ .header .signed-account .user-info span{max-width:135px}
+ .header .header-container:has(.signed-account){gap:15px}
+}
