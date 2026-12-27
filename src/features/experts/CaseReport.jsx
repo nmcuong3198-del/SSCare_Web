@@ -36,6 +36,9 @@ function stats(data, a, b) {
   const days = (filter) =>
     distinct(rows.filter(filter).map((r) => r.day)).length;
   const count = (Date.parse(b) - Date.parse(a)) / 86400000 + 1;
+  const worry = days((r) =>
+    r.emotions.some((x) => x.trim().toLowerCase() === "lo lắng"),
+  );
   const emotions = days((r) => r.emotions.length),
     body = days((r) => r.body || r.symptoms?.length),
     context = days((r) => r.context?.length);
@@ -46,6 +49,7 @@ function stats(data, a, b) {
     rows,
     count,
     emotions,
+    worry,
     body,
     context,
     all: days(() => true),
@@ -81,6 +85,11 @@ function Period({ s, filter, partial, category }) {
         Cảm xúc {s.emotions}/{s.count} · Cơ thể {s.body}/{s.count} · Bối cảnh{" "}
         {s.context}/{s.count}
       </p>
+      {s.emotions > 0 && (
+        <p>
+          Lo lắng · {s.worry}/{s.emotions} ngày có cập nhật cảm xúc
+        </p>
+      )}
       {filter && (
         <p>
           {filter} · {matches.length}/{denom || "—"} ngày
@@ -182,7 +191,8 @@ function Goal({ rows, range }) {
         ))}
       {r?.method === "DURATION" && values.length > 0 && (
         <p>
-          Trung vị · {midway(values.map(Number))} {r.unit}
+          Trung vị · {midway(values.map(Number))} {r.unit} · {values.length}{" "}
+          tình huống
         </p>
       )}
       {r?.method === "CONFIRM" && values.length > 0 && (
@@ -433,6 +443,23 @@ export default function CaseReport({ info, period, onPeriod }) {
       </details>
       <h3>Thay đổi trong quá trình tư vấn</h3>
       <p>Thực hiện kế hoạch · Trạng thái mới nhất</p>
+      {data.progress && (
+        <div className="cw-stats">
+          <div>
+            <b>
+              {data.progress.recorded}/{data.progress.total}
+            </b>
+            Đã ghi kết quả
+          </div>
+          <div>
+            <b>{data.progress.waiting}</b>Chờ chuyên gia xem
+          </div>
+          <div>
+            <b>{data.progress.empty}</b>Chưa cập nhật
+          </div>
+        </div>
+      )}
+      <p>Kết quả thang đo được tính riêng.</p>
       <select
         aria-label="Biểu hiện"
         value={filter}

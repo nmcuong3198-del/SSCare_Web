@@ -169,7 +169,12 @@ function Draft({ previous, save, cancel }) {
     </form>
   );
 }
-export default function Materials({ admin = false, value, onPick }) {
+export default function Materials({
+  admin = false,
+  value,
+  onPick,
+  refreshKey,
+}) {
   const path = admin ? "/admin/experts/materials" : "/v1/experts/materials";
   const [rows, set] = useState(null),
     [editing, edit] = useState(false),
@@ -177,10 +182,28 @@ export default function Materials({ admin = false, value, onPick }) {
     [query, search] = useState("");
   const [format, setFormat] = useState("");
   const [stateFilter, setStateFilter] = useState("");
+  const [pending, setPending] = useState(null);
+  useEffect(() => {
+    if (!admin) return;
+    let alive = true;
+    api
+      .get(path + "/pending-count")
+      .then((n) => {
+        if (alive && Number.isInteger(n)) setPending(n);
+      })
+      .catch(() => {
+        if (alive) setPending(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [admin, path, refreshKey]);
   async function load() {
     wait(true);
     try {
-      set(await api.get(path));
+      const list = await api.get(path);
+      set(list);
+      if (admin) setPending(list.filter((x) => x.state === "PENDING").length);
     } catch {
       set(null);
       toast.error("Không tải được tài liệu. Kiểm tra quyền chuyên gia.");
@@ -253,6 +276,20 @@ export default function Materials({ admin = false, value, onPick }) {
             ? "Chọn video hoặc PDF"
             : "Kho video và PDF"}
       </button>
+      {admin && pending !== null && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            search("");
+            setStateFilter("PENDING");
+            setFormat("");
+            load();
+          }}
+        >
+          Tài liệu chờ duyệt ({pending})
+        </button>
+      )}
       {onPick && value && (
         <button type="button" onClick={() => onPick("")}>
           Bỏ tài liệu đã chọn
@@ -260,7 +297,16 @@ export default function Materials({ admin = false, value, onPick }) {
       )}
       {rows && (
         <fieldset disabled={busy}>
-          <button type="button" onClick={() => set(null)}>
+          <button
+            type="button"
+            onClick={() => {
+              set(null);
+              search("");
+              setStateFilter("");
+              setFormat("");
+              edit(false);
+            }}
+          >
             Thu gọn kho
           </button>
           {!admin && !onPick && editing === false && (

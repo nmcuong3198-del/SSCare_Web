@@ -1,3 +1,4 @@
+import { Qualifications, Evidence } from "./Verification";
 import Materials from "./Materials";
 import Breathing from "./Breathing";
 import ScaleLicenses from "./ScaleLicenses";
@@ -26,6 +27,10 @@ const labels = {
   focus: "Lĩnh vực",
   intro: "Giới thiệu",
   experience: "Kinh nghiệm",
+  major: "Chuyên ngành",
+  degree: "Trình độ",
+  periods: "Giai đoạn kinh nghiệm",
+  counselling: "Bằng thể hiện nội dung tham vấn",
   qualification: "Văn bằng / chứng chỉ",
   issuer: "Đơn vị cấp",
   year: "Năm cấp",
@@ -75,11 +80,16 @@ function Fields({ form }) {
           <div key={k}>
             <dt>{labels[k]}</dt>
             <dd>
-              {v === "on"
-                ? "Có"
-                : k === "sent"
-                  ? new Date(v).toLocaleString("vi-VN")
-                  : v}
+              {k === "periods"
+                ? v
+                    .split(",")
+                    .map((x) => x.replace(":", " – "))
+                    .join(", ")
+                : v === "on"
+                  ? "Có"
+                  : k === "sent"
+                    ? new Date(v).toLocaleString("vi-VN")
+                    : v}
             </dd>
           </div>
         ))}
@@ -103,29 +113,57 @@ async function download(path) {
 function Profile({ p, save }) {
   const [preview, setPreview] = useState(null);
   const form = p?.form || {};
+  const [profession, setProfession] = useState(
+    form.title || "Nhà tham vấn tâm lý",
+  );
+  const [reading, setReading] = useState(false);
   const read = (e) => Object.fromEntries(new FormData(e));
   async function submit(e) {
     e.preventDefault();
     const submit = e.nativeEvent.submitter?.value === "submit";
     const data = read(e.currentTarget);
-    const upload = data.file;
-    delete data.file;
-    if (upload.size > 3145728) return toast.error("Minh chứng tối đa 3 MB");
-    if (submit && !upload.size && !p?.attached)
-      return toast.error("Vui lòng chọn minh chứng");
-    if (upload.size) {
-      const reader = new FileReader();
-      reader.onload = () =>
-        save(root + "/me", {
-          form: data,
-          file: String(reader.result).split(",")[1],
-          revision: p?.revision || 0,
-          submit,
+    if (reading) return;
+    const files = {};
+    for (const k of Object.keys(data)) {
+      if (typeof data[k] === "string") continue;
+      const file = data[k];
+      delete data[k];
+      if (!file?.size) continue;
+      if (file.size > 3145728) return toast.error("Mỗi minh chứng tối đa 3 MB");
+      files[k] = file;
+    }
+    if (submit && !files.file && !p?.attached)
+      return toast.error("Vui lòng chọn văn bằng");
+    if (!submit)
+      data.periods = data.periods
+        .split(",")
+        .filter((x) => x !== ":")
+        .join(",");
+    setReading(true);
+    try {
+      const proofs = {};
+      for (const [k, f] of Object.entries(files)) {
+        proofs[k] = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result).split(",")[1]);
+          reader.onerror = reject;
+          reader.readAsDataURL(f);
         });
-      reader.onerror = () => toast.error("Không đọc được tệp");
-      reader.readAsDataURL(upload);
-    } else
-      save(root + "/me", { form: data, revision: p?.revision || 0, submit });
+      }
+      const file = proofs.file;
+      delete proofs.file;
+      await save(root + "/me", {
+        form: data,
+        proofs,
+        file,
+        revision: p?.revision || 0,
+        submit,
+      });
+    } catch {
+      toast.error("Không đọc được tệp minh chứng.");
+    } finally {
+      setReading(false);
+    }
   }
   return (
     <article>
@@ -137,6 +175,7 @@ function Profile({ p, save }) {
           : "Thông tin liên hệ và tệp minh chứng chỉ dùng để xác minh."}
       </p>
       {p?.reason && <p>{p.reason}</p>}
+      <Evidence p={p} base={root + "/me"} download={download} />
       {p?.attached && (
         <button onClick={() => download(root + "/me/evidence/" + p.revision)}>
           Tải minh chứng đã lưu
@@ -146,91 +185,102 @@ function Profile({ p, save }) {
         <Fields form={form} />
       ) : (
         <form onSubmit={submit}>
-          <div className="exgrid">
-            {[
-              "name",
-              "title",
-              "ages",
-              "focus",
-              "intro",
-              "experience",
-              "email",
-              "phone",
-              "qualification",
-              "issuer",
-              "year",
-            ].map((k) => (
+          <fieldset disabled={reading}>
+            <div className="exgrid">
+              {[
+                "name",
+                "title",
+                "ages",
+                "focus",
+                "intro",
+                "experience",
+                "email",
+                "phone",
+                "qualification",
+                "issuer",
+                "year",
+              ].map((k) => (
+                <label key={k}>
+                  {labels[k]}
+                  {k === "title" ? (
+                    <select
+                      name={k}
+                      value={profession}
+                      onChange={(e) => setProfession(e.target.value)}
+                    >
+                      <option>Nhà tham vấn tâm lý</option>
+                      <option>Chuyên gia tâm lý</option>
+                    </select>
+                  ) : ["intro", "experience"].includes(k) ? (
+                    <textarea
+                      required
+                      name={k}
+                      maxLength={4000}
+                      defaultValue={form[k]}
+                    />
+                  ) : (
+                    <input
+                      name={k}
+                      required
+                      maxLength={250}
+                      type={k === "email" ? "email" : "text"}
+                      defaultValue={form[k]}
+                    />
+                  )}
+                </label>
+              ))}
+              <label>
+                Văn bằng PDF, PNG hoặc JPEG · tối đa 3 MB
+                <input name="file" type="file" accept=".pdf,.jpg,.jpeg,.png" />
+              </label>
+            </div>
+            <Qualifications
+              form={form}
+              profession={profession}
+              existing={p?.verification?.proofs}
+            />
+            {["wants", "online"].map((k) => (
               <label key={k}>
+                <input
+                  type="checkbox"
+                  name={k}
+                  defaultChecked={form[k] === "on"}
+                />{" "}
                 {labels[k]}
-                {k === "title" ? (
-                  <select name={k} defaultValue={form[k]}>
-                    <option>Nhà tham vấn tâm lý</option>
-                    <option>Chuyên gia tâm lý</option>
-                  </select>
-                ) : ["intro", "experience"].includes(k) ? (
-                  <textarea
-                    required
-                    name={k}
-                    maxLength={4000}
-                    defaultValue={form[k]}
-                  />
-                ) : (
-                  <input
-                    name={k}
-                    required
-                    maxLength={250}
-                    type={k === "email" ? "email" : "text"}
-                    defaultValue={form[k]}
-                  />
-                )}
               </label>
             ))}
-            <label>
-              Minh chứng PDF, PNG hoặc JPEG · tối đa 3 MB
-              <input name="file" type="file" accept=".pdf,.jpg,.jpeg,.png" />
-            </label>
-          </div>
-          {["wants", "online"].map((k) => (
-            <label key={k}>
-              <input
-                type="checkbox"
-                name={k}
-                defaultChecked={form[k] === "on"}
-              />{" "}
-              {labels[k]}
-            </label>
-          ))}
-          <button formNoValidate>Lưu nháp</button>
-          <button
-            type="button"
-            onClick={(e) => {
-              const values = read(e.currentTarget.form);
-              setPreview(
-                Object.fromEntries(
-                  [
-                    "name",
-                    "title",
-                    "ages",
-                    "focus",
-                    "intro",
-                    "experience",
-                    "qualification",
-                  ].map((k) => [k, values[k]]),
-                ),
-              );
-            }}
-          >
-            Xem trước hồ sơ công khai
-          </button>
-          <button value="submit" className="primary">
-            Gửi duyệt
-          </button>
-          {preview && (
-            <section>
-              <h3>Bản xem trước</h3>
-              <Fields form={preview} />
-            </section>
-          )}
+            <button formNoValidate>Lưu nháp</button>
+            <button
+              type="button"
+              onClick={(e) => {
+                const values = read(e.currentTarget.form);
+                setPreview(
+                  Object.fromEntries(
+                    [
+                      "name",
+                      "title",
+                      "ages",
+                      "focus",
+                      "intro",
+                      "experience",
+                      "qualification",
+                    ].map((k) => [k, values[k]]),
+                  ),
+                );
+              }}
+            >
+              Xem trước hồ sơ công khai
+            </button>
+            <button value="submit" className="primary">
+              Gửi duyệt
+            </button>
+            {preview && (
+              <section>
+                <h3>Bản xem trước</h3>
+                <Fields form={preview} />
+              </section>
+            )}
+          </fieldset>
         </form>
       )}
     </article>
@@ -238,9 +288,16 @@ function Profile({ p, save }) {
 }
 function Review({ p, save }) {
   const [reason, setReason] = useState("");
+  const [section, setSection] = useState("");
+  const [confirmed, setConfirmed] = useState(false);
   const act = (action, title, needs = false) => (
     <button
-      disabled={needs && !reason.trim()}
+      disabled={
+        (needs && !reason.trim()) ||
+        (action === "RETURNED" && !section) ||
+        (action === "APPROVED" &&
+          (!confirmed || p.verification?.issues?.length !== 0))
+      }
       onClick={() => {
         if (
           window.confirm(
@@ -257,6 +314,8 @@ function Review({ p, save }) {
             revision: p.revision,
             action,
             reason: needs ? reason.trim() : null,
+            section: action === "RETURNED" ? section : null,
+            confirmed: action === "APPROVED" && confirmed,
           });
       }}
     >
@@ -272,6 +331,12 @@ function Review({ p, save }) {
           {p.active ? "" : " · Tạm ngừng"}
         </summary>
         <Fields form={p.form} />
+        <Evidence
+          p={p}
+          base={adminPath + "/" + p.id}
+          admin
+          download={download}
+        />
         {p.attached && (
           <button
             onClick={() =>
@@ -282,7 +347,40 @@ function Review({ p, save }) {
           </button>
         )}
         <p>{p.reason}</p>
+        {p.status === "PENDING" && (
+          <>
+            <label>
+              <input
+                type="checkbox"
+                checked={confirmed}
+                onChange={(e) => setConfirmed(e.target.checked)}
+              />{" "}
+              Tôi đã đối chiếu thông tin, kinh nghiệm và từng minh chứng với bản
+              gốc.
+            </label>
+            <label>
+              Mục yêu cầu bổ sung
+              <select
+                value={section}
+                onChange={(e) => setSection(e.target.value)}
+              >
+                <option value="">Chọn mục khi yêu cầu bổ sung</option>
+                {[
+                  "Thông tin cá nhân",
+                  "Văn bằng",
+                  "Kinh nghiệm",
+                  "Đào tạo tham vấn",
+                  "Thực hành",
+                  "Trẻ và gia đình",
+                ].map((k) => (
+                  <option key={k}>{k}</option>
+                ))}
+              </select>
+            </label>
+          </>
+        )}
         <textarea
+          maxLength={1950}
           placeholder="Mục cần sửa và lý do"
           value={reason}
           onChange={(e) => setReason(e.target.value)}
@@ -495,7 +593,11 @@ export default function Experts({ admin = false }) {
         {!workspace &&
           !second &&
           (admin || (profiles[0]?.approved && profiles[0]?.active)) && (
-            <Materials key={admin ? "review" : "shelf"} admin={admin} />
+            <Materials
+              key={admin ? "review" : "shelf"}
+              admin={admin}
+              refreshKey={reload}
+            />
           )}
         {!workspace && !second && (
           <ScaleLicenses
@@ -591,7 +693,7 @@ export default function Experts({ admin = false }) {
                       setFilter("");
                     }}
                   >
-                    Chờ duyệt (
+                    Hồ sơ chờ duyệt (
                     {available.filter((p) => p.status === "PENDING").length})
                   </button>
                   <button
