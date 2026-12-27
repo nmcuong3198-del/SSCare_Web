@@ -71,6 +71,9 @@ function Entry({ e }) {
       {e.kind === "OBS" && (
         <p>
           Quan sát · {time(e.happened)} · {d.precision}
+          {e.checkin_source != null && (
+            <strong> · Cảm xúc từ Cập nhật ngày {e.checkin_day}</strong>
+          )}
         </p>
       )}
       {e.kind === "MORE" && <strong> Cần bổ sung</strong>}

@@ -356,3 +356,34 @@
     padding: 12px;
   }
 }
+
+.experts .ex-duties {
+  border: 1px solid #d4e3ff;
+  background: #f3f8ff;
+  border-radius: 16px;
+  padding: 16px;
+  margin: 12px 0;
+  color: #003e74;
+  overflow-wrap: anywhere;
+}
+.experts .ex-duties summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.experts .ex-duties fieldset {
+  min-width: 0;
+  padding: 12px;
+  background: white;
+  border-radius: 12px;
+}
+.experts .ex-duties label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.experts .ex-duties input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #003e74;
+}

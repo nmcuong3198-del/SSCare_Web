@@ -1,3 +1,4 @@
+import ExpertDuties from "./ExpertDuties";
 import { Qualifications, Evidence } from "./Verification";
 import Materials from "./Materials";
 import Breathing from "./Breathing";
@@ -286,7 +287,7 @@ function Profile({ p, save }) {
     </article>
   );
 }
-function Review({ p, save }) {
+function Review({ p, save, operations, profile }) {
   const [reason, setReason] = useState("");
   const [section, setSection] = useState("");
   const [confirmed, setConfirmed] = useState(false);
@@ -330,23 +331,27 @@ function Review({ p, save }) {
           {p.resubmitted && " · Đã bổ sung"}
           {p.active ? "" : " · Tạm ngừng"}
         </summary>
-        <Fields form={p.form} />
-        <Evidence
-          p={p}
-          base={adminPath + "/" + p.id}
-          admin
-          download={download}
-        />
-        {p.attached && (
-          <button
-            onClick={() =>
-              download(adminPath + "/" + p.id + "/evidence/" + p.revision)
-            }
-          >
-            Tải minh chứng
-          </button>
+        {profile && (
+          <>
+            <Fields form={p.form} />
+            <Evidence
+              p={p}
+              base={adminPath + "/" + p.id}
+              admin
+              download={download}
+            />
+            {p.attached && (
+              <button
+                onClick={() =>
+                  download(adminPath + "/" + p.id + "/evidence/" + p.revision)
+                }
+              >
+                Tải minh chứng
+              </button>
+            )}
+            <p>{p.reason}</p>
+          </>
         )}
-        <p>{p.reason}</p>
         {p.status === "PENDING" && (
           <>
             <label>
@@ -392,7 +397,7 @@ function Review({ p, save }) {
             {act("REJECTED", "Từ chối", true)}
           </>
         )}
-        {p.approved && (
+        {operations && p.approved && (
           <>
             <p>Bản công khai · {p.public_name}</p>
             {p.active &&
@@ -482,16 +487,38 @@ export default function Experts({ admin = false }) {
     [filter, setFilter] = useState("");
   useEffect(() => {
     let live = true;
-    Promise.all([
-      api.get(admin ? adminPath : root + "/me"),
-      api.get(admin ? adminPath + "/queue" : root + "/inbox"),
-    ])
-      .then(([profiles, items]) => {
-        if (live) setData({ profiles, items });
-      })
-      .catch(() => {
-        if (live) setData({ error: true });
-      });
+    async function load() {
+      const duties = admin ? await api.get(adminPath + "/duties") : [];
+      const can = (task) => duties.includes(task);
+      const [profiles, items, staff] = await Promise.all([
+        !admin
+          ? api.get(root + "/me")
+          : can("PROFILE")
+            ? api.get(adminPath)
+            : can("OPERATIONS")
+              ? api.get(adminPath + "/operations").then((rows) =>
+                  rows.map((p) => ({
+                    ...p,
+                    form: { name: p.public_name },
+                    status: "APPROVED",
+                  })),
+                )
+              : [],
+        !admin
+          ? api.get(root + "/inbox")
+          : can("OPERATIONS")
+            ? api.get(adminPath + "/queue")
+            : [],
+        admin && can("MANAGE") ? api.get(adminPath + "/staff") : [],
+      ]);
+      if (live) {
+        if (admin && !can("OPERATIONS")) setSecond(false);
+        setData({ admin, profiles, items, staff, duties });
+      }
+    }
+    load().catch(() => {
+      if (live) setData({ error: true });
+    });
     return () => {
       live = false;
     };
@@ -513,6 +540,10 @@ export default function Experts({ admin = false }) {
       setBusy(false);
     }
   }
+  const can = (task) => data?.admin === admin && data?.duties?.includes(task);
+  const profile = can("PROFILE"),
+    operations = can("OPERATIONS"),
+    content = can("CONTENT");
   const profiles = data?.profiles || [],
     items = data?.items || [];
   const available = profiles.filter((p) => p.status !== "DRAFT" || p.approved);
@@ -544,16 +575,20 @@ export default function Experts({ admin = false }) {
           <h1>{admin ? "Quản trị chuyên gia" : "Chuyên gia"}</h1>
           <p>
             {admin
-              ? "Xét duyệt hồ sơ, tài liệu và phân bổ câu hỏi."
+              ? "Các chức năng hiển thị theo nhiệm vụ được phân công."
               : "Quản lý hồ sơ và đồng hành cùng gia đình."}
           </p>
         </div>
         <ExpertPanel
+          content={content}
           inviteButton={inviteButton}
-          key={String(admin)}
+          key={String(admin) + String(data?.duties)}
           admin={admin}
         />
       </header>
+      {admin && can("MANAGE") && (
+        <ExpertDuties staff={data.staff} save={save} busy={busy} />
+      )}
       <nav className="ex-tabs" aria-label="Chức năng chuyên gia">
         <button
           aria-pressed={!workspace && !second}
@@ -564,19 +599,27 @@ export default function Experts({ admin = false }) {
             setFilter("");
           }}
         >
-          {admin ? "Duyệt hồ sơ" : "Hồ sơ của tôi"}
+          {admin
+            ? profile
+              ? "Duyệt hồ sơ"
+              : operations
+                ? "Quản lý hoạt động"
+                : "Nội dung"
+            : "Hồ sơ của tôi"}
         </button>
-        <button
-          aria-pressed={!workspace && second}
-          className={!workspace && second ? "primary" : ""}
-          onClick={() => {
-            showWorkspace(false);
-            setSecond(true);
-            setFilter("");
-          }}
-        >
-          {admin ? "Phân bổ câu hỏi" : "Hỏi đáp"} ({items.length})
-        </button>
+        {(!admin || operations) && (
+          <button
+            aria-pressed={!workspace && second}
+            className={!workspace && second ? "primary" : ""}
+            onClick={() => {
+              showWorkspace(false);
+              setSecond(true);
+              setFilter("");
+            }}
+          >
+            {admin ? "Phân bổ câu hỏi" : "Hỏi đáp"} ({items.length})
+          </button>
+        )}
         <button onClick={() => setReload((v) => v + 1)}>Tải lại</button>
         {!admin && profiles[0]?.approved && profiles[0]?.active && (
           <button
@@ -589,17 +632,20 @@ export default function Experts({ admin = false }) {
         )}
       </nav>
       <div className="ex-tools">
-        {!workspace && !second && <Breathing admin={admin} />}
+        {!workspace && !second && (!admin || content) && (
+          <Breathing admin={admin} />
+        )}
         {!workspace &&
           !second &&
-          (admin || (profiles[0]?.approved && profiles[0]?.active)) && (
+          ((admin && content) ||
+            (!admin && profiles[0]?.approved && profiles[0]?.active)) && (
             <Materials
               key={admin ? "review" : "shelf"}
               admin={admin}
               refreshKey={reload}
             />
           )}
-        {!workspace && !second && (
+        {!workspace && !second && (!admin || profile) && (
           <ScaleLicenses
             key={admin ? "admin-scales" : "my-scales"}
             admin={admin}
@@ -616,10 +662,16 @@ export default function Experts({ admin = false }) {
             setReload((v) => v + 1);
           }}
         />
-      ) : !data ? (
+      ) : !data || (!data.error && data.admin !== admin) ? (
         <p>Đang tải…</p>
       ) : data.error ? (
         <p>Không tải được dữ liệu. Vui lòng thử lại.</p>
+      ) : admin && !profile && !operations ? (
+        <p>
+          {content
+            ? "Mở mục duyệt tình huống hoặc tài liệu phía trên."
+            : "Chưa có nhiệm vụ. Vui lòng liên hệ Super Admin."}
+        </p>
       ) : (
         <fieldset disabled={busy}>
           {(admin || second) && (
@@ -631,7 +683,9 @@ export default function Experts({ admin = false }) {
               placeholder={
                 second
                   ? "Tìm nội dung, chủ đề hoặc trạng thái"
-                  : "Tìm tên, email hoặc số điện thoại"
+                  : profile
+                    ? "Tìm tên, email hoặc số điện thoại"
+                    : "Tìm tên chuyên gia"
               }
             />
           )}
@@ -639,39 +693,45 @@ export default function Experts({ admin = false }) {
             admin ? (
               <>
                 <div className="exgrid">
-                  <select
-                    aria-label="Chức danh"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                  >
-                    <option value="">Tất cả chức danh</option>
-                    {[
-                      ...new Set(
-                        available.map((p) => p.form.title).filter(Boolean),
-                      ),
-                    ].map((t) => (
-                      <option key={t}>{t}</option>
-                    ))}
-                  </select>
-                  <select
-                    aria-label="Trạng thái hồ sơ"
-                    value={review}
-                    onChange={(e) => setReview(e.target.value)}
-                  >
-                    <option value="">Tất cả trạng thái hồ sơ</option>
-                    <option value="RESUBMITTED">Chờ duyệt sau bổ sung</option>
-                    {[
-                      "DRAFT",
-                      "PENDING",
-                      "APPROVED",
-                      "RETURNED",
-                      "REJECTED",
-                    ].map((t) => (
-                      <option key={t} value={t}>
-                        {status[t]}
-                      </option>
-                    ))}
-                  </select>
+                  {profile && (
+                    <>
+                      <select
+                        aria-label="Chức danh"
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                      >
+                        <option value="">Tất cả chức danh</option>
+                        {[
+                          ...new Set(
+                            available.map((p) => p.form.title).filter(Boolean),
+                          ),
+                        ].map((t) => (
+                          <option key={t}>{t}</option>
+                        ))}
+                      </select>
+                      <select
+                        aria-label="Trạng thái hồ sơ"
+                        value={review}
+                        onChange={(e) => setReview(e.target.value)}
+                      >
+                        <option value="">Tất cả trạng thái hồ sơ</option>
+                        <option value="RESUBMITTED">
+                          Chờ duyệt sau bổ sung
+                        </option>
+                        {[
+                          "DRAFT",
+                          "PENDING",
+                          "APPROVED",
+                          "RETURNED",
+                          "REJECTED",
+                        ].map((t) => (
+                          <option key={t} value={t}>
+                            {status[t]}
+                          </option>
+                        ))}
+                      </select>
+                    </>
+                  )}
                   <select
                     aria-label="Hoạt động"
                     value={activity}
@@ -683,31 +743,36 @@ export default function Experts({ admin = false }) {
                   </select>
                 </div>
                 <div className="ex-count" role="status">
-                  {shown.length} / {available.length} hồ sơ
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setReview("PENDING");
-                      setTitle("");
-                      setActivity("");
-                      setFilter("");
-                    }}
-                  >
-                    Hồ sơ chờ duyệt (
-                    {available.filter((p) => p.status === "PENDING").length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setReview("RESUBMITTED");
-                      setTitle("");
-                      setActivity("");
-                      setFilter("");
-                    }}
-                  >
-                    Trong đó đã bổ sung (
-                    {available.filter((p) => p.resubmitted).length})
-                  </button>
+                  {shown.length} / {available.length} hồ sơ{" "}
+                  {profile && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReview("PENDING");
+                          setTitle("");
+                          setActivity("");
+                          setFilter("");
+                        }}
+                      >
+                        Hồ sơ chờ duyệt (
+                        {available.filter((p) => p.status === "PENDING").length}
+                        )
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReview("RESUBMITTED");
+                          setTitle("");
+                          setActivity("");
+                          setFilter("");
+                        }}
+                      >
+                        Trong đó đã bổ sung (
+                        {available.filter((p) => p.resubmitted).length})
+                      </button>
+                    </>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
@@ -722,7 +787,13 @@ export default function Experts({ admin = false }) {
                 </div>
                 {!shown.length && <p>Không có hồ sơ phù hợp.</p>}
                 {shown.map((p) => (
-                  <Review key={p.id + p.revision} p={p} save={save} />
+                  <Review
+                    operations={operations}
+                    profile={profile}
+                    key={p.id + p.revision}
+                    p={p}
+                    save={save}
+                  />
                 ))}
               </>
             ) : (
