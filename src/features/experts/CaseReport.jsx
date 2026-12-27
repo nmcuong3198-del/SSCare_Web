@@ -157,9 +157,15 @@ function Goal({ rows }) {
   const map = new Map();
   for (const o of rows) {
     if (o.content.answerState !== "VALUE") continue;
-    const key = o.slot_id || o.id;
+    const key = o.situation_id || o.id;
     if (!map.has(key)) map.set(key, new Set());
-    map.get(key).add(o.content.answer);
+    map
+      .get(key)
+      .add(
+        ["COUNT", "DURATION"].includes(o.method)
+          ? String(Number(o.content.answer))
+          : o.content.answer,
+      );
   }
   const values = [...map.values()]
     .filter((x) => x.size === 1)

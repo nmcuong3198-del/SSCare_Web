@@ -108,6 +108,7 @@ function Review({ row, data, send, reload }) {
   const [slot, choose] = useState(row.slot_id || ""),
     [form, set] = useState(""),
     [busy, wait] = useState(false),
+    [eventDay, setEventDay] = useState(now().slice(0, 10)),
     [goal, pickGoal] = useState(""),
     [answer, change] = useState("DONE");
   const lease = useRef(null);
@@ -155,6 +156,7 @@ function Review({ row, data, send, reload }) {
     if (form === "RESULT")
       Object.assign(fields, lease.current, { result: answer });
     if (form === "OBS" && goal) {
+      fields.sourceEntry = f.get("sourceEntry") || null;
       fields.plan = goal;
       fields.planRev = data.plans.find((p) => p.id === goal).rev;
       fields.content.answerState = f.get("answer")?.trim()
@@ -250,6 +252,38 @@ function Review({ row, data, send, reload }) {
                       ))}
                   </select>
                   {goal && (
+                    <label>
+                      Liên kết quan sát
+                      <select key={goal + eventDay} name="sourceEntry">
+                        <option value="">Tình huống mới</option>
+                        {(data.entries || [])
+                          .filter(
+                            (e) =>
+                              e.kind === "OBS" &&
+                              e.shared &&
+                              e.plan_id === goal &&
+                              e.plan_rev ===
+                                data.plans.find((p) => p.id === goal)?.rev &&
+                              now(new Date(e.happened)).slice(0, 10) ===
+                                eventDay,
+                          )
+                          .map((e) => (
+                            <option key={e.id} value={e.id}>
+                              {time(e.happened)} · {e.by_name} ·{" "}
+                              {e.content.context ||
+                                e.content.emotion ||
+                                e.content.text ||
+                                e.content.answer}
+                            </option>
+                          ))}
+                      </select>
+                      <small>
+                        Chọn cùng tình huống nếu đang ghi thêm góc nhìn cho một
+                        sự việc trong ngày.
+                      </small>
+                    </label>
+                  )}
+                  {goal && (
                     <input
                       key={goal}
                       name="answer"
@@ -285,6 +319,7 @@ function Review({ row, data, send, reload }) {
                   <input
                     type="datetime-local"
                     name="actual"
+                    onChange={(e) => setEventDay(e.target.value.slice(0, 10))}
                     required
                     max={now()}
                     defaultValue={

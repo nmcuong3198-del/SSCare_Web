@@ -1,3 +1,4 @@
+import FreePackage from "./FreePackage";
 import { fold } from "./search";
 import ReferenceShelf from "./ReferenceShelf";
 import Materials from "./Materials";
@@ -686,7 +687,7 @@ export default function CaseWorkspace({ onQuestions, onInvites }) {
         />
       ) : (
         <>
-          <p>Gói miễn phí · Đang sử dụng</p>
+          <FreePackage />
           <div className="cw-stats">
             <div>
               <b>{rows.length}</b>Hồ sơ đang theo dõi

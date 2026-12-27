@@ -607,3 +607,81 @@
     font-size: 16px;
   }
 }
+.experts .ex-free,
+.experts .ex-photo-edit {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 14px 0;
+}
+.experts .ex-free {
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: #edf6ff;
+  border-radius: 16px;
+  color: #003e74;
+}
+.experts .ex-free p {
+  margin: 3px 0 0;
+  font-size: 14px;
+}
+.experts .ex-photo-edit > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.experts .ex-photo-edit input {
+  display: block;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.experts .ex-photo-edit small {
+  display: block;
+  margin: 6px 0;
+}
+.experts .ex-photo {
+  display: block;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.experts .ex-avatar .ex-photo {
+  width: 100%;
+  height: 100%;
+}
+
+.experts .ex-photo-edit .ex-choose {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 14px;
+  border-radius: 12px;
+  color: #003e74;
+  background: #edf6ff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  overflow: hidden;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.experts .ex-photo-edit .ex-choose:focus-within {
+  outline: 2px solid #176cba;
+  outline-offset: 2px;
+}
+.experts .ex-photo-edit .ex-choose input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+.experts .ex-photo-edit .ex-photo {
+  border: 2px solid #d6e8fa;
+  background: #edf6ff;
+}

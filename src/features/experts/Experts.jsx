@@ -1,3 +1,4 @@
+import FreePackage from "./FreePackage";
 import { fold } from "./search";
 import ExpertDuties from "./ExpertDuties";
 import { Qualifications, Evidence } from "./Verification";
@@ -107,6 +108,45 @@ async function download(path) {
 }
 function Profile({ p, save }) {
   const [preview, setPreview] = useState(null);
+  const [photo, setPhoto] = useState(undefined);
+  const current = photo === undefined ? p?.photo : photo;
+  async function pickPhoto(event) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    if (!["image/png", "image/jpeg"].includes(file.type) || file.size > 1048576)
+      return toast.error("Chọn ảnh JPEG hoặc PNG tối đa 1 MiB.");
+    setReading(true);
+    try {
+      const reader = new FileReader();
+      const url = await new Promise((resolve, reject) => {
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      if (
+        Math.max(img.width, img.height) > 4096 ||
+        img.width * img.height > 12000000
+      )
+        throw new Error();
+      setPhoto(url);
+    } catch {
+      toast.error("Ảnh không hợp lệ hoặc vượt 4096 px mỗi chiều, 12 MP.");
+    } finally {
+      setReading(false);
+    }
+  }
+  const avatar = current && (
+    <img
+      className="ex-photo"
+      src={photo === undefined ? "data:image/jpeg;base64," + current : current}
+      alt="Ảnh đại diện chuyên gia"
+    />
+  );
   const form = p?.form || {};
   const [profession, setProfession] = useState(
     form.title || "Nhà tham vấn tâm lý",
@@ -149,6 +189,7 @@ function Profile({ p, save }) {
       delete proofs.file;
       await save(root + "/me", {
         form: data,
+        photo: photo ? photo.split(",")[1] : photo,
         proofs,
         file,
         revision: p?.revision || 0,
@@ -163,12 +204,41 @@ function Profile({ p, save }) {
   return (
     <article>
       <h2>Hồ sơ chuyên gia · {status[p?.status || "DRAFT"]}</h2>
+      <FreePackage />
       <p>
-        Gói miễn phí ·{" "}
         {p?.active === false
           ? "Đã tạm ngừng"
           : "Thông tin liên hệ và tệp minh chứng chỉ dùng để xác minh."}
       </p>
+      <div className="ex-photo-edit">
+        {avatar}
+        {p?.status !== "PENDING" && (
+          <div>
+            <label className="ex-choose">
+              {current ? "Đổi ảnh đại diện" : "Chọn ảnh đại diện"}
+              <input
+                type="file"
+                disabled={reading}
+                accept="image/jpeg,image/png"
+                onChange={pickPhoto}
+              />
+            </label>
+            <small>
+              JPEG hoặc PNG · Tối đa 1 MiB · Ảnh được cắt vuông và chỉ công khai
+              sau khi duyệt.
+            </small>
+            {current && (
+              <button
+                type="button"
+                disabled={reading}
+                onClick={() => setPhoto("")}
+              >
+                Bỏ ảnh
+              </button>
+            )}
+          </div>
+        )}
+      </div>
       {p?.reason && <p>{p.reason}</p>}
       <Evidence p={p} base={root + "/me"} download={download} />
       {p?.attached && (
@@ -278,6 +348,7 @@ function Profile({ p, save }) {
             {preview && (
               <section>
                 <h3>Bản xem trước</h3>
+                {avatar}
                 <Fields form={preview} />
               </section>
             )}
@@ -328,13 +399,21 @@ function Review({ p, save, operations, profile }) {
       <details>
         <summary>
           <span className="ex-avatar" aria-hidden="true">
-            {(p.form.name || "?")
-              .trim()
-              .split(/\s+/)
-              .slice(-2)
-              .map((word) => word[0])
-              .join("")
-              .toUpperCase()}
+            {p.photo ? (
+              <img
+                className="ex-photo"
+                alt=""
+                src={"data:image/jpeg;base64," + p.photo}
+              />
+            ) : (
+              (p.form.name || "?")
+                .trim()
+                .split(/\s+/)
+                .slice(-2)
+                .map((word) => word[0])
+                .join("")
+                .toUpperCase()
+            )}
           </span>
           <span className="ex-person-name">
             {p.form.name || "Chưa đặt tên"}
@@ -351,6 +430,13 @@ function Review({ p, save, operations, profile }) {
             )}
           </span>
         </summary>
+        {profile && (
+          <p>
+            {p.package_code === "FREE"
+              ? "Gói miễn phí · Đang sử dụng"
+              : "Chưa chọn gói"}
+          </p>
+        )}
         {profile && (
           <>
             <Fields form={p.form} />
