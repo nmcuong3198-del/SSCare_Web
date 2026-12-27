@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { FaChevronDown } from "react-icons/fa";
 import { NavLink, useLocation } from "react-router-dom";
 
+import { expertOnly, hasExpertAccess } from "@/features/auth/services/expertAccess";
 import authService from "@/features/auth/services/authService";
 
 const publicMenus = [
@@ -65,7 +66,7 @@ function NavigationMenu({ pathname, onNavigate }) {
   return (
     <nav className="navigation" aria-label="Điều hướng chính">
       <ul className="nav-menu">
-        {publicMenus.map((menu) => (
+        {!expertOnly(user) && publicMenus.map((menu) => (
           <li key={menu.path}>
             <NavLink
               to={menu.path}
@@ -80,7 +81,7 @@ function NavigationMenu({ pathname, onNavigate }) {
           </li>
         ))}
 
-        {user && <li><NavLink className="nav-link" to="/experts" onClick={handleNavigate}>Chuyên gia</NavLink></li>}
+        {hasExpertAccess(user) && <li><NavLink className="nav-link" to="/experts" onClick={handleNavigate}>Chuyên gia</NavLink></li>}
         {!isAdmin &&
           visibleRoleMenus.map((menu) => (
             <li key={menu.path}>

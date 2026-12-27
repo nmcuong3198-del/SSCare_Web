@@ -8,6 +8,7 @@ import {
   FaUser,
   FaUserPlus,
 } from "react-icons/fa";
+import { expertOnly } from "@/features/auth/services/expertAccess";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import authService from "@/features/auth/services/authService";
@@ -67,11 +68,11 @@ export default function Login() {
 
       // Mọi tài khoản hợp lệ đều được phép đăng nhập Web.
       // Role chỉ quyết định các tab/chức năng bổ sung được hiển thị và truy cập.
-      authService.saveUser(authResponse, form.remember, form.username.trim());
+      const user = authService.saveUser(authResponse, form.remember, form.username.trim());
 
       const back = location.state?.libraryReturn;
       const target = typeof back === "string" && /^\/library(?:\/[a-fA-F0-9-]{36})?(?:\?.*)?$/.test(back) ? back : "/";
-      navigate(target);
+      navigate(expertOnly(user) ? "/experts" : target, { replace: true });
       window.location.reload();
     } catch (error) {
       const connectionProblem = createConnectionError(error, "đăng nhập");

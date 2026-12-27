@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   FaBirthdayCake,
   FaChevronRight,
@@ -126,12 +126,10 @@ export default function Profile() {
     };
   }, []);
 
-  const avatarInitial = useMemo(() => {
-    const name = profile?.displayName?.trim();
-    return name ? name.charAt(0).toUpperCase() : "?";
-  }, [profile?.displayName]);
+  const avatarInitial = profile.displayName.trim().charAt(0).toUpperCase() || "?";
 
-  const canEditRole = !editLimits.role;
+  const expertAccount = profile.parentRelationCode === "EXPERT";
+  const canEditRole = !expertAccount && !editLimits.role;
   const canEditBirthDate = !editLimits.dateOfBirth;
 
   const openEditor = (field) => {
@@ -362,9 +360,9 @@ export default function Profile() {
           <ProfileRow
             icon={<FaIdBadge />}
             label="Vai trò"
-            value={relationLabel(profile.parentRelationCode)}
+            value={expertAccount ? "Chuyên gia" : relationLabel(profile.parentRelationCode)}
             onEdit={canEditRole ? () => openEditor("role") : null}
-            disabledHint="Vai trò đã được thay đổi trong phiên đăng nhập này"
+            disabledHint={expertAccount ? null : "Vai trò đã được thay đổi trong phiên đăng nhập này"}
           />
           <ProfileRow
             icon={<FaBirthdayCake />}

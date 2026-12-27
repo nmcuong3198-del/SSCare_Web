@@ -21,6 +21,7 @@ const ROLE_OPTIONS = [
   { value: "CONTENT_EDITOR", label: "Viết bài" },
   { value: "NOTIFICATION_MANAGER", label: "Quản lý thông báo" },
   { value: "SUPPORT", label: "Hỗ trợ" },
+  { value: "EXPERT_APPLICANT", label: "Đăng ký chuyên gia" },
   { value: "EXPERT", label: "Chuyên gia" },
 ];
 
@@ -51,6 +52,7 @@ const roleLabel = (role) => {
     CONTENT_EDITOR: "Viết bài",
     NOTIFICATION_MANAGER: "Quản lý thông báo",
     SUPPORT: "Hỗ trợ",
+    EXPERT_APPLICANT: "Đăng ký chuyên gia",
     EXPERT: "Chuyên gia",
   };
   return labels[role] || role;

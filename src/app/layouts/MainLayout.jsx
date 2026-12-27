@@ -1,11 +1,17 @@
-import { Outlet, useLocation } from "react-router-dom";
+import authService from "@/features/auth/services/authService";
+import { expertOnly } from "@/features/auth/services/expertAccess";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 
 import Header from "@/shared/components/layout/Header/Header";
 import Footer from "@/shared/components/layout/Footer/Footer";
 
 export default function MainLayout() {
     const location = useLocation();
-    const showFooter = ["/about", "/download", "/privacy-policy", "/terms-of-use"].includes(location.pathname);
+    const dedicated = authService.isAuthenticated() && expertOnly(authService.getCurrentUser());
+    if (dedicated && !["/experts", "/profile", "/settings", "/privacy-policy", "/terms-of-use"].includes(location.pathname)) {
+        return <Navigate to="/experts" replace />;
+    }
+    const showFooter = !dedicated && ["/about", "/download", "/privacy-policy", "/terms-of-use"].includes(location.pathname);
 
     return (
         <>

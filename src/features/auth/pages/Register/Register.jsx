@@ -13,6 +13,7 @@ import {
   FaPhoneAlt,
   FaUser,
   FaUserFriends,
+  FaUserGraduate,
 } from "react-icons/fa";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -25,6 +26,7 @@ const ROLE_OPTIONS = [
   { label: "Bố", value: "FATHER", icon: "👨" },
   { label: "Mẹ", value: "MOTHER", icon: "👩" },
   { label: "Người giám hộ khác", value: "GUARDIAN", icon: "👥" },
+  { label: "Chuyên gia", value: "EXPERT", icon: <FaUserGraduate color="#214997" /> },
 ];
 
 const INITIAL_FORM = {
@@ -127,7 +129,7 @@ export default function Register() {
     if (!form.dateOfBirth) {
       errors.dateOfBirth = "Vui lòng chọn ngày sinh";
     } else if (form.dateOfBirth > latestAllowedParentBirthDate) {
-      errors.dateOfBirth = "Bố, mẹ, người giám hộ phải đủ 18 tuổi";
+      errors.dateOfBirth = "Bạn phải đủ 18 tuổi";
     }
 
     if (!EMAIL_PATTERN.test(email)) {
@@ -543,6 +545,7 @@ export default function Register() {
                             type="button"
                             key={option.value}
                             className={`register-role-card ${role === option.value ? "is-selected" : ""}`}
+                            aria-pressed={role === option.value}
                             onClick={() => setRole(option.value)}
                         >
                           <span className="register-role-emoji" aria-hidden="true">{option.icon}</span>
@@ -554,6 +557,11 @@ export default function Register() {
                     ))}
                   </div>
 
+                  {role === "EXPERT" && (
+                    <p className="register-expert-note" role="status">
+                      Sau khi hồ sơ được duyệt, bạn có thể tư vấn và đồng hành cùng gia đình.
+                    </p>
+                  )}
                   <button type="button" className="register-primary-btn" onClick={handleRoleContinue}>
                     Tiếp tục
                   </button>
@@ -565,8 +573,10 @@ export default function Register() {
                   <div className="register-heading compact">
                     <span className="register-heading-icon"><FaUser /></span>
                     <div>
-                      <h1 id="register-title">Tạo tài khoản mới</h1>
-                      <p>Thông tin này sẽ dùng chung với tài khoản trên ứng dụng SSCare.</p>
+                      <h1 id="register-title">{role === "EXPERT" ? "Tạo tài khoản chuyên gia" : "Tạo tài khoản mới"}</h1>
+                      <p>{role === "EXPERT"
+                        ? "Sau khi xác thực OTP, hãy đăng nhập để hoàn thiện hồ sơ chuyên môn."
+                        : "Thông tin này sẽ dùng chung với tài khoản trên ứng dụng SSCare."}</p>
                     </div>
                   </div>
 
@@ -628,7 +638,7 @@ export default function Register() {
                       {isParentAgeInvalid ? (
                           <div className="register-age-warning" role="alert">
                             <FaExclamationTriangle aria-hidden="true" />
-                            <span>Bố, mẹ, người giám hộ phải đủ 18 tuổi</span>
+                            <span>Bạn phải đủ 18 tuổi</span>
                           </div>
                       ) : renderError("dateOfBirth")}
                     </label>
@@ -795,7 +805,7 @@ export default function Register() {
                       }
                       title={
                         isParentAgeInvalid
-                            ? "Người dùng chưa đủ điều kiện độ tuổi để tạo tài khoản phụ huynh"
+                            ? "Bạn phải đủ 18 tuổi để tạo tài khoản"
                             : legalLoading || !hasCurrentLegalVersions
                                 ? "Đang tải phiên bản Chính sách bảo mật và Điều khoản và điều kiện"
                                 : !acceptedPolicies

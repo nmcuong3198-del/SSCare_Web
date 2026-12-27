@@ -1,3 +1,4 @@
+import { expertRoles } from "@/features/auth/services/expertAccess";
 import Experts from "@/features/experts/Experts";
 import Library from "@/features/library/Library";
 import PscCampaigns from "@/features/psc/pages/PscCampaigns";
@@ -38,8 +39,10 @@ export default function AppRoutes() {
         <Route path="/privacy-policy" element={<PrivacyPolicy />} />
         <Route path="/terms-of-use" element={<TermsOfUse />} />
 
-        <Route element={<ProtectedRoute />}>
+        <Route element={<ProtectedRoute roles={expertRoles} />}>
           <Route path="/experts" element={<Experts />} />
+        </Route>
+        <Route element={<ProtectedRoute />}>
           <Route path="/profile" element={<Profile />} />
           <Route path="/settings" element={<Profile />} />
         </Route>

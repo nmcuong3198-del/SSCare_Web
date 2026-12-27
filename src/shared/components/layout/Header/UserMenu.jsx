@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { FaChevronDown, FaUserCircle } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 
+import { expertOnly } from "@/features/auth/services/expertAccess";
 import authService from "@/features/auth/services/authService";
 
 import "./UserMenu.css";
@@ -65,11 +66,11 @@ export default function UserMenu({ onNavigate }) {
       {open && (
         <div className="dropdown">
           <button type="button" onClick={() => navigateTo("/profile")}>
-            Hồ sơ
+            {expertOnly(user) ? "Tài khoản của tôi" : "Hồ sơ"}
           </button>
-          <button type="button" onClick={() => navigateTo("/settings")}>
+          {!expertOnly(user) && <button type="button" onClick={() => navigateTo("/settings")}>
             Cài đặt
-          </button>
+          </button>}
           <hr />
           <button type="button" onClick={logout}>
             Đăng xuất

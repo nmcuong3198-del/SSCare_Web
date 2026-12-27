@@ -596,7 +596,7 @@ export default function Experts({ admin = false }) {
     async function load() {
       const duties = admin ? await api.get(adminPath + "/duties") : [];
       const can = (task) => duties.includes(task);
-      const [profiles, items, staff] = await Promise.all([
+      const [profiles, queue, staff] = await Promise.all([
         !admin
           ? api.get(root + "/me")
           : can("PROFILE")
@@ -610,15 +610,15 @@ export default function Experts({ admin = false }) {
                   })),
                 )
               : [],
-        !admin
-          ? api.get(root + "/inbox")
-          : can("OPERATIONS")
-            ? api.get(adminPath + "/queue")
-            : [],
+        admin && can("OPERATIONS") ? api.get(adminPath + "/queue") : [],
         admin && can("MANAGE") ? api.get(adminPath + "/staff") : [],
       ]);
+      if (!live) return;
+      const working = !admin && profiles[0]?.approved && profiles[0]?.active;
+      const items = working ? await api.get(root + "/inbox") : queue;
       if (live) {
-        if (admin && !can("OPERATIONS")) setSecond(false);
+        if (!working && !can("OPERATIONS")) setSecond(false);
+        if (!working) showWorkspace(false);
         setData({ admin, profiles, items, staff, duties });
       }
     }
@@ -652,6 +652,7 @@ export default function Experts({ admin = false }) {
     content = can("CONTENT");
   const profiles = data?.profiles || [],
     items = data?.items || [];
+  const working = !admin && profiles[0]?.approved && profiles[0]?.active;
   const available = profiles.filter((p) => p.status !== "DRAFT" || p.approved);
   function filterReview(next) {
     setReview(next);
@@ -688,15 +689,21 @@ export default function Experts({ admin = false }) {
           <p>
             {admin
               ? "Theo dõi hồ sơ, nội dung và nhiệm vụ của bạn."
-              : "Quản lý hồ sơ và đồng hành cùng gia đình."}
+              : working
+                ? "Quản lý hồ sơ và đồng hành cùng gia đình."
+                : profiles[0]?.status === "PENDING"
+                  ? "Hồ sơ đang chờ xác minh."
+                  : "Hoàn thiện hồ sơ chuyên môn để bắt đầu đồng hành cùng gia đình."}
           </p>
         </div>
-        <ExpertPanel
-          content={content}
-          inviteButton={inviteButton}
-          key={String(admin) + String(data?.duties)}
-          admin={admin}
-        />
+        {(admin || working) && (
+          <ExpertPanel
+            content={content}
+            inviteButton={inviteButton}
+            key={String(admin) + String(data?.duties)}
+            admin={admin}
+          />
+        )}
       </header>
       {admin && can("MANAGE") && (
         <ExpertDuties staff={data.staff} save={save} busy={busy} />
@@ -719,7 +726,7 @@ export default function Experts({ admin = false }) {
                 : "Nội dung"
             : "Hồ sơ của tôi"}
         </button>
-        {(!admin || operations) && (
+        {(working || operations) && (
           <button
             aria-pressed={!workspace && second}
             className={!workspace && second ? "primary" : ""}
@@ -737,7 +744,7 @@ export default function Experts({ admin = false }) {
             Tải lại
           </button>
         )}
-        {!admin && profiles[0]?.approved && profiles[0]?.active && (
+        {working && (
           <button
             aria-pressed={workspace}
             className={workspace ? "primary" : ""}
@@ -748,20 +755,17 @@ export default function Experts({ admin = false }) {
         )}
       </nav>
       <div className="ex-tools">
-        {!workspace && !second && (!admin || content) && (
+        {!workspace && !second && (working || content) && (
           <Breathing admin={admin} />
         )}
-        {!workspace &&
-          !second &&
-          ((admin && content) ||
-            (!admin && profiles[0]?.approved && profiles[0]?.active)) && (
-            <Materials
-              key={admin ? "review" : "shelf"}
-              admin={admin}
-              refreshKey={reload}
-            />
-          )}
-        {!workspace && !second && (!admin || profile) && (
+        {!workspace && !second && ((admin && content) || working) && (
+          <Materials
+            key={admin ? "review" : "shelf"}
+            admin={admin}
+            refreshKey={reload}
+          />
+        )}
+        {!workspace && !second && (working || profile) && (
           <ScaleLicenses
             key={admin ? "admin-scales" : "my-scales"}
             admin={admin}
