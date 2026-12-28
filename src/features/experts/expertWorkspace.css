@@ -807,3 +807,97 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Cờ tình trạng ca đồng hành: menu riêng, không mở form bổ sung. */
+.desk .xp .xp-case-hero {
+  position: relative;
+  z-index: 2;
+  overflow: visible;
+}
+.desk .xp .xp-flag-control {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 100%;
+}
+.desk .xp .xp-case-flag[data-tone="neutral"] {
+  color: #53637b;
+  background: #e9edf4;
+}
+.desk .xp .xp-flag-anchor {
+  position: relative;
+}
+.desk .xp .xp-flag-dropdown {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  z-index: 20;
+  width: 224px;
+  max-width: calc(100vw - 36px);
+  background: #fff;
+  border: 1px solid var(--xp-line);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px #162d5721;
+  padding: 5px;
+}
+.desk .xp .xp-flag-dropdown .xp-flag-option {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  width: 100%;
+  padding: 10px;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--xp-ink);
+  text-align: left;
+  font-weight: 500;
+  font-size: 13px;
+  border-radius: 6px;
+}
+.desk .xp .xp-flag-dropdown .xp-flag-option[aria-pressed="true"],
+.desk .xp .xp-flag-dropdown .xp-flag-option:hover,
+.desk .xp .xp-flag-dropdown .xp-flag-option:focus-visible {
+  background: var(--xp-inset);
+}
+.desk .xp .xp-flag-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: 50%;
+  background: var(--xp-blue);
+}
+.desk .xp .xp-flag-option[data-tone="amber"] .xp-flag-dot {
+  background: #eaaa3c;
+}
+.desk .xp .xp-flag-option[data-tone="red"] .xp-flag-dot {
+  background: #b92734;
+}
+.desk .xp .xp-flag-dropdown .xp-flag-option[data-tone="red"],
+.desk .xp .xp-priority-text {
+  color: #a32431;
+}
+.desk .xp .xp-flag-reason {
+  border-top: 1px solid var(--xp-line);
+  margin-top: 5px;
+  padding: 10px 5px 5px;
+}
+.desk .xp .xp-flag-reason textarea {
+  width: 100%;
+  margin-top: 6px;
+  min-height: 75px;
+}
+.desk .xp .xp-flag-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 8px;
+}
+@media (max-width: 760px) {
+  .desk .xp .xp-flag-control {
+    width: 100%;
+  }
+}

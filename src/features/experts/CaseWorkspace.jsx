@@ -5,6 +5,7 @@ import {
   ShieldCheck,
   FilePenLine,
   Flag,
+  ArrowLeftRight,
   ArrowLeft,
   Plus,
   Pencil,
@@ -25,7 +26,7 @@ import Breathing from "./Breathing";
 import CaseReport from "./CaseReport";
 import ScaleOrders from "./ScaleOrders";
 import CaseExchange from "./CaseExchange";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import api from "@/shared/services/http/axiosClient";
 import toast from "react-hot-toast";
 import "./casework.css";
@@ -74,7 +75,7 @@ const labels = {
   days: "Thứ trong tuần",
 };
 const fields = {
-  CARD: ["flag", "reason", "alias", "city", "address", "email", "phone"],
+  CARD: ["reason", "alias", "city", "address", "email", "phone"],
   NOTE: ["text"],
   VISIT: [
     "occurred",
@@ -111,7 +112,8 @@ const choices = {
   flag: {
     NONE: "Chưa phân loại",
     ROUTINE: "Theo dõi thường lệ",
-    ATTENTION: "Cần lưu ý",
+    ATTENTION: "Cần chú ý thêm",
+    PRIORITY: "Ưu tiên hỗ trợ",
   },
   method: {
     COUNT: "Số lần",
@@ -128,6 +130,14 @@ const choices = {
     EVENT: "Khi phát sinh",
   },
 };
+const flagOptions = ["ROUTINE", "ATTENTION", "PRIORITY"];
+const flagTone = {
+  NONE: "neutral",
+  ROUTINE: "blue",
+  ATTENTION: "amber",
+  PRIORITY: "red",
+};
+const requiresFlagReason = (flag) => ["ATTENTION", "PRIORITY"].includes(flag);
 const statuses = {
   DRAFT: "Nháp",
   LIVE: "Đã phát hành",
@@ -167,6 +177,7 @@ function Summary({ body }) {
 }
 function Editor({ item, commit, cancel }) {
   const [body, set] = useState(() => ({
+    ...(item.kind === "CARD" ? { flag: "NONE" } : {}),
     ...Object.fromEntries(
       fields[item.kind]
         .filter((k) => choices[k])
@@ -259,7 +270,7 @@ function Editor({ item, commit, cancel }) {
                   "summary",
                   "occurred",
                 ].includes(k) ||
-                (k === "reason" && body.flag === "ATTENTION") ||
+                (k === "reason" && requiresFlagReason(body.flag)) ||
                 (["unit", "criteria"].includes(k) && body.method !== "CONFIRM"),
             };
             if (k === "days")
@@ -464,6 +475,151 @@ function PublishedGuidance({ info, refresh }) {
     </div>
   );
 }
+function CaseFlagMenu({ card, disabled, onSave }) {
+  const [open, setOpen] = useState(false);
+  const [pending, setPending] = useState("");
+  const [reason, setReason] = useState("");
+  const wrapper = useRef(null);
+  const toggle = useRef(null);
+  const reasonInput = useRef(null);
+  const popupId = useId();
+  const flag = card?.body?.flag || "NONE";
+
+  function close(restoreFocus = false) {
+    setOpen(false);
+    setPending("");
+    if (restoreFocus) toggle.current?.focus();
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    function outside(event) {
+      if (!wrapper.current?.contains(event.target)) {
+        setOpen(false);
+        setPending("");
+      }
+    }
+    function escape(event) {
+      if (event.key === "Escape") {
+        setOpen(false);
+        setPending("");
+        toggle.current?.focus();
+      }
+    }
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (pending) reasonInput.current?.focus();
+  }, [pending]);
+
+  async function choose(value, note = card?.body?.reason || "") {
+    if (value === flag) {
+      close(true);
+      return;
+    }
+    if (requiresFlagReason(value) && !note.trim()) {
+      setPending(value);
+      setReason("");
+      return;
+    }
+    const saved = await onSave(value, note);
+    if (saved) close();
+  }
+
+  return (
+    <div className="xp-flag-control" ref={wrapper}>
+      <span
+        className="xp-pill xp-case-flag"
+        data-tone={flagTone[flag] || "neutral"}
+      >
+        <Flag size={14} aria-hidden="true" />
+        {choices.flag[flag] || choices.flag.NONE}
+      </span>
+      <div className="xp-flag-anchor">
+        <button
+          type="button"
+          ref={toggle}
+          disabled={disabled}
+          className="xp-outline"
+          aria-expanded={open}
+          aria-controls={open ? popupId : undefined}
+          onClick={() => {
+            if (open) close();
+            else setOpen(true);
+          }}
+        >
+          <ArrowLeftRight size={15} aria-hidden="true" /> Đổi cờ
+        </button>
+        {open && (
+          <div
+            id={popupId}
+            className="xp-flag-dropdown"
+            role="group"
+            aria-label="Cờ tình trạng"
+          >
+            {flagOptions.map((value) => (
+              <button
+                key={value}
+                type="button"
+                className="xp-flag-option"
+                data-tone={flagTone[value]}
+                aria-pressed={value === flag}
+                onClick={() => choose(value)}
+              >
+                <span className="xp-flag-dot" aria-hidden="true" />
+                {choices.flag[value]}
+              </button>
+            ))}
+            {pending && (
+              <form
+                className="xp-flag-reason"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (reason.trim()) choose(pending, reason.trim());
+                }}
+              >
+                <label>
+                  Lý do ({choices.flag[pending]}) *
+                  <textarea
+                    ref={reasonInput}
+                    value={reason}
+                    onChange={(event) => setReason(event.target.value)}
+                    required
+                    maxLength={500}
+                    rows={3}
+                  />
+                </label>
+                <div className="xp-flag-actions">
+                  <button
+                    type="button"
+                    className="xp-outline"
+                    onClick={() => setPending("")}
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="submit"
+                    className="primary"
+                    disabled={!reason.trim()}
+                  >
+                    Lưu cờ
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function CaseDetail({
   detail,
   tab,
@@ -510,8 +666,10 @@ function CaseDetail({
       window.dispatchEvent(new Event("expert-activity"));
       edit(null);
       refresh();
+      return true;
     } catch {
       toast.error("Chưa lưu được. Kiểm tra quyền, lịch và phiên bản dữ liệu.");
+      return false;
     } finally {
       wait(false);
     }
@@ -629,6 +787,16 @@ function CaseDetail({
   const card = list("CARD")[0];
   const cardBody = card?.body || {};
   const cardEdit = () => (card ? edit(card) : begin("CARD"));
+  const saveFlag = (flag, reason) =>
+    commit("SAVE", {
+      ...(card || {
+        kind: "CARD",
+        id: crypto.randomUUID(),
+        rev: 0,
+        parent_id: null,
+      }),
+      body: { ...cardBody, flag, ...(reason ? { reason } : {}) },
+    });
   return (
     <fieldset disabled={busy} className="xp-case-detail">
       <section className="xp-card xp-case-hero">
@@ -642,23 +810,7 @@ function CaseDetail({
               <strong>{caseStage(info.stage)}</strong>
             </p>
           </div>
-          <span
-            className="xp-pill"
-            data-tone={cardBody.flag === "ATTENTION" ? "amber" : "blue"}
-          >
-            <Flag size={14} />
-            {choices.flag[cardBody.flag] || choices.flag.NONE}
-          </span>
-          <button
-            disabled={!!editing}
-            className="xp-outline"
-            onClick={() => {
-              setTab(0);
-              cardEdit();
-            }}
-          >
-            <Flag size={15} /> Đổi cờ
-          </button>
+          <CaseFlagMenu card={card} disabled={!!editing} onSave={saveFlag} />
         </div>
         <div
           className="xp-case-tabs"
@@ -1365,8 +1517,16 @@ export default function CaseWorkspace({ onQuestions, onInvites, target }) {
                         >
                           {caseStage(r.stage)}
                         </span>
-                        {r.flag === "ATTENTION" && (
-                          <small className="xp-warning-text">Cần lưu ý</small>
+                        {requiresFlagReason(r.flag) && (
+                          <small
+                            className={
+                              r.flag === "PRIORITY"
+                                ? "xp-priority-text"
+                                : "xp-warning-text"
+                            }
+                          >
+                            {choices.flag[r.flag]}
+                          </small>
                         )}
                       </td>
                       <td>
