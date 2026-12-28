@@ -1,0 +1,557 @@
+.admin-desk .mr-library .ad-title {
+  margin-bottom: 24px;
+}
+.admin-desk .mr-library .ad-title h1,
+.admin-desk .experts .mr-review h1 {
+  color: #102442;
+}
+.admin-desk .mr-library .ad-filters {
+  margin-bottom: 22px;
+  align-items: end;
+}
+.admin-desk .experts .mr-library .ad-filters > button {
+  padding: 9px 13px;
+  margin-left: 12px;
+}
+.admin-desk .mr-library .ad-badge[data-state="breath"],
+.admin-desk .mr-review .ad-badge[data-state="breath"] {
+  background: #e3e1ff;
+  color: #474675;
+}
+.admin-desk .mr-library .ad-badge[data-state="pdf"],
+.admin-desk .mr-review .ad-badge[data-state="pdf"] {
+  background: #e2e8ec;
+  color: #405460;
+}
+.admin-desk .mr-library .ad-badge[data-state="RETIRE"],
+.admin-desk .mr-review .ad-badge[data-state="RETIRE"] {
+  background: #e6edfa;
+  color: #446080;
+}
+.admin-desk .mr-library .ad-grid th,
+.admin-desk .mr-library .ad-grid td {
+  padding-block: 16px;
+}
+.admin-desk .mr-library .ad-grid th {
+  background: #eaf0fc;
+}
+.admin-desk .mr-library .ad-grid td strong {
+  font-weight: 600;
+}
+.admin-desk .mr-library .ad-grid td small {
+  line-height: 1.55;
+  margin-top: 4px;
+}
+.admin-desk .mr-library .ad-grid .ad-pages {
+  background: #f7f9fd;
+}
+.admin-desk .experts .mr-library .ad-grid td button {
+  min-width: 92px;
+  max-width: 110px;
+  min-height: 46px;
+  white-space: normal;
+  border-radius: 7px;
+}
+.mr-review {
+  color: #102442;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.mr-crumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 0 0 19px;
+  font-size: 13px;
+  color: #556277;
+}
+.admin-desk .experts .mr-review .mr-crumb button {
+  background: transparent;
+  color: #263e64;
+  border: 0;
+  padding: 4px 0;
+  margin: 0;
+  font-size: 13px;
+}
+.mr-crumb strong {
+  font-weight: 500;
+}
+.admin-desk .experts .mr-review .mr-panel {
+  background: #fff;
+  border: 1px solid #e8edf5;
+  border-radius: 13px;
+  padding: 21px;
+  min-width: 0;
+  box-shadow: 0 2px 4px #102c5808;
+}
+.mr-review .mr-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.mr-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+.admin-desk .experts .mr-review h1 {
+  font:
+    700 clamp(23px, 2.2vw, 30px)/1.3 "Be Vietnam Pro",
+    Arial,
+    sans-serif;
+  margin: 0;
+  letter-spacing: -0.55px;
+  outline: none;
+}
+.mr-plan-count {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  color: #485b77;
+  background: #edf1fb;
+  border-radius: 8px;
+  padding: 10px 13px;
+  font-size: 13px;
+}
+.mr-plan-count svg,
+.mr-plan-count b {
+  color: #00236f;
+}
+.mr-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+.mr-side {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.admin-desk .experts .mr-review .mr-content {
+  overflow: hidden;
+  padding: 0;
+}
+.mr-video {
+  position: relative;
+  background: #e6edf9;
+  aspect-ratio: 16/9;
+}
+.mr-video iframe,
+.mr-pdf iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.admin-desk .experts .mr-review .mr-play {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(130deg, #dce9f8, #a9bdda);
+  border: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  color: white;
+  border-radius: 0;
+}
+.mr-play img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mr-play > span {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  background: #00236f;
+  width: 57px;
+  height: 57px;
+  border-radius: 50%;
+  box-shadow: 0 3px 15px #0a244a44;
+}
+.mr-play > small {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 12px;
+  background: #0a173b9c;
+  text-align: left;
+  color: white;
+  font-size: 12px;
+}
+.mr-pdf-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  flex-wrap: wrap;
+  background: #eef3fb;
+  padding: 10px 16px;
+  font-size: 13px;
+  color: #294167;
+}
+.mr-pdf-tools span,
+.mr-pdf-tools div,
+.mr-pdf-tools a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.mr-pdf-tools div {
+  gap: 14px;
+}
+.mr-pdf iframe {
+  height: min(63vh, 620px);
+  min-height: 280px;
+  background: #edf1f8;
+}
+.mr-preview-message {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  min-height: 220px;
+  background: #edf1f8;
+  padding: 24px;
+  color: #536984;
+}
+.mr-open-pdf {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 15px;
+  background: #00236f;
+  color: white;
+  border-radius: 7px;
+  font-size: 13px;
+}
+.mr-player {
+  padding: 20px;
+  background: #f2f6ff;
+}
+.mr-player .breathBox {
+  margin: 0;
+}
+.mr-content-body {
+  padding: 20px;
+}
+.mr-data {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  font-size: 13px;
+}
+.mr-data small {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 12px;
+  color: #536176;
+}
+.mr-source {
+  grid-column: 1/-1;
+}
+.mr-data a,
+.mr-pdf-tools a {
+  color: #173d7f;
+}
+.mr-data a:hover,
+.mr-pdf-tools a:hover {
+  text-decoration: underline;
+}
+.mr-data a svg {
+  vertical-align: middle;
+}
+.mr-instruction {
+  border-top: 1px solid #e4eaf3;
+  padding-top: 19px;
+  margin-top: 19px;
+}
+.admin-desk .experts .mr-review h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #122743;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.35;
+  margin: 0 0 15px;
+}
+.admin-desk .experts .mr-review .mr-instruction h2 {
+  justify-content: flex-start;
+  margin-bottom: 12px;
+}
+.mr-instruction h2 svg {
+  color: #c99136;
+  flex: none;
+}
+.mr-review h2 svg {
+  flex: none;
+  color: #375680;
+}
+.mr-note {
+  background: #edf2fc;
+  border-radius: 8px;
+  padding: 13px;
+  white-space: pre-wrap;
+  line-height: 1.65;
+  color: #41516c;
+  font-size: 13px;
+}
+.mr-review p {
+  line-height: 1.65;
+  margin: 8px 0;
+}
+.mr-sharing,
+.mr-muted {
+  color: #59677c;
+  font-size: 13px;
+}
+.mr-sharing svg {
+  vertical-align: middle;
+}
+.admin-desk .experts .mr-review label {
+  display: block;
+  font-size: 13px;
+  color: #23344d;
+  margin: 0 0 6px;
+  font-weight: 500;
+}
+.mr-review label small {
+  font-size: 11px;
+  font-weight: 400;
+}
+.admin-desk .experts .mr-review textarea {
+  width: 100%;
+  min-height: 106px;
+  margin: 0;
+  padding: 11px 12px;
+  font:
+    400 13px/1.55 "Be Vietnam Pro",
+    Arial,
+    sans-serif;
+  background: #fff;
+  border: 1px solid #ced6e1;
+  border-radius: 7px;
+  resize: vertical;
+}
+.admin-desk .experts .mr-review button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font:
+    500 13px/1.4 "Be Vietnam Pro",
+    Arial,
+    sans-serif;
+  border: 1px solid #cfd8e7;
+  border-radius: 7px;
+  padding: 11px 13px;
+  background: #fff;
+  color: #153669;
+  cursor: pointer;
+  margin: 0;
+}
+.admin-desk .experts .mr-review button.ad-primary,
+.admin-desk .experts .mr-review .mr-player button.primary {
+  background: #00236f;
+  color: white;
+  border-color: #00236f;
+}
+.admin-desk .experts .mr-review button.mr-yellow {
+  background: #ffca69;
+  border-color: #ffca69;
+  color: #553500;
+}
+.admin-desk .experts .mr-review button.mr-red {
+  background: #b71c1c;
+  border-color: #b71c1c;
+  color: #fff;
+}
+.admin-desk .experts .mr-review button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+.mr-decision-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+.mr-decision-buttons button:first-child {
+  grid-column: 1/-1;
+}
+.mr-decision .mr-note,
+.mr-control .mr-note {
+  margin-top: 14px;
+}
+.admin-desk .experts .mr-review .mr-control button {
+  width: 100%;
+  justify-content: flex-start;
+  margin-top: 8px;
+  text-align: left;
+  padding: 11px 12px;
+}
+.mr-control button > span {
+  flex: 1;
+}
+.admin-desk .experts .mr-review button.mr-revoke {
+  background: #ffe0dd;
+  border-color: #ffe0dd;
+  color: #a12424;
+}
+.mr-current {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #78530b;
+  font-size: 13px;
+  background: #fff3d7;
+  padding: 9px;
+  border-radius: 7px;
+  margin-bottom: 14px;
+}
+.mr-timeline {
+  list-style: none;
+  border-left: 2px solid #e1e7f1;
+  padding: 0 0 0 18px;
+  margin: 6px 0 0 6px;
+}
+.mr-timeline li {
+  position: relative;
+  margin-bottom: 17px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.mr-timeline li:last-child {
+  margin-bottom: 0;
+}
+.mr-timeline li::before {
+  content: "";
+  position: absolute;
+  left: -24px;
+  top: 5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #00236f;
+  box-shadow: 0 0 0 2px white;
+}
+.mr-timeline li[data-state="MORE"]::before,
+.mr-timeline li[data-state="RETIRE"]::before {
+  background: #e2a335;
+}
+.mr-timeline li[data-state="REJECTED"]::before,
+.mr-timeline li[data-state="REVOKED"]::before {
+  background: #b71c1c;
+}
+.mr-timeline small {
+  display: block;
+  color: #5e6a80;
+  font-size: 12px;
+}
+.mr-timeline p {
+  color: #55657c;
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+.mr-dialog {
+  width: min(510px, 94vw);
+  max-height: 90dvh;
+  overflow: auto;
+  margin: auto;
+  background: white;
+  border: 1px solid #e5eaf3;
+  border-radius: 13px;
+  padding: 22px;
+  color: #153057;
+}
+.mr-dialog::backdrop {
+  background: #0b214d80;
+}
+.mr-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.admin-desk .experts .mr-review .mr-dialog-head h2 {
+  margin: 0;
+}
+.mr-dialog .mr-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 18px;
+}
+.mr-alert {
+  border-radius: 8px;
+  padding: 12px;
+  background: #fff3da;
+  color: #724700;
+}
+.mr-alert.mr-danger {
+  background: #ffebeb;
+  color: #922222;
+}
+.mr-review [role="alert"] {
+  color: #a32222;
+}
+@media (max-width: 1050px) {
+  .mr-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 920px) {
+  .admin-desk .mr-library .ad-grid th,
+  .admin-desk .mr-library .ad-grid td {
+    padding-block: 7px;
+  }
+  .admin-desk .mr-library .ad-grid tr {
+    border-bottom: 1px solid #e9edf5;
+  }
+}
+@media (max-width: 540px) {
+  .mr-data {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mr-plan-count {
+    width: 100%;
+  }
+  .admin-desk .experts .mr-review .mr-panel {
+    padding: 16px;
+  }
+  .admin-desk .experts .mr-review .mr-content {
+    padding: 0;
+  }
+  .mr-content-body {
+    padding: 16px;
+  }
+  .admin-desk .experts .mr-review h2 {
+    font-size: 17px;
+  }
+  .mr-decision-buttons {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-desk .experts .mr-library .ad-filters > button {
+    margin-left: 0;
+  }
+}

@@ -19,7 +19,14 @@ import api from "@/shared/services/http/axiosClient";
 import auth from "@/features/auth/services/authService";
 import articles from "../posts/services/articleService";
 import { fold } from "./search";
-import { Player } from "./Breathing";
+import MaterialReview from "./MaterialReview";
+import {
+  materialKind,
+  materialVersion,
+  materialState,
+  materialFormats,
+  materialStates,
+} from "./materialMeta";
 
 const base = "/admin/experts";
 const date = (v) =>
@@ -537,7 +544,9 @@ export function MaterialList({
   pendingOnly,
   refresh,
   busy,
-  render,
+  save,
+  onDetail,
+  onBack,
 }) {
   const [q, query] = useState(""),
     [format, type] = useState(""),
@@ -549,7 +558,7 @@ export function MaterialList({
     api
       .get(base + "/exercises")
       .then((data) => {
-        if (live) update(data);
+        if (live) update(Array.isArray(data) ? data : false);
       })
       .catch(() => {
         if (live) update(false);
@@ -561,138 +570,155 @@ export function MaterialList({
   const list = [
     ...(rows || []).map((r) => ({
       ...r,
-      kind: r.video || r.format === "YouTube" ? "video" : "pdf",
-      display: r.retired_at && r.state === "APPROVED" ? "RETIRE" : r.state,
+      kind: materialKind(r),
+      display: materialState(r),
     })),
     ...(breath || []).map((r) => ({
       ...r,
       kind: "breath",
       display: "APPROVED",
-      author_name: "SSCare",
-      audience: r.hint,
     })),
   ];
-  const formats = {
-    video: "Video YouTube",
-    pdf: "PDF",
-    breath: "Bài thở tương tác",
-  };
   const results = list.filter(
     (r) =>
-      match(q, r.title, r.author_name, r.source, r.audience) &&
+      match(
+        q,
+        r.title,
+        r.author_name,
+        r.source,
+        r.audience,
+        r.hint,
+        r.kind === "breath" ? "SSCare" : "",
+      ) &&
       (!status || status === r.display) &&
       (!format || format === r.kind),
   );
+  const selected = target ? list.find((r) => r.id === target) : null;
+  const refreshAll = () => {
+    refresh();
+    reload((n) => n + 1);
+  };
   return (
     <>
-      <Heading
-        title="Kho Tài liệu thực hành"
-        description="Kiểm duyệt và quản lý video YouTube, tài liệu PDF và bài tập thở tương tác."
-      >
-        <button
-          disabled={!rows}
-          onClick={() => {
-            check("PENDING");
-            query("");
-            type("");
-          }}
+      <div className="mr-library" hidden={!!target}>
+        <Heading
+          title="Kho Tài liệu thực hành"
+          description="Kiểm duyệt và quản lý video YouTube, tài liệu PDF và bài tập thở tương tác."
         >
-          <Badge state="PENDING">
-            {rows ? rows.filter((r) => r.state === "PENDING").length : "—"} tài
-            liệu chờ duyệt
-          </Badge>
-        </button>
-      </Heading>
-      <div className="ad-filters">
-        <Query value={q} set={query} hint="Tìm theo tên tài liệu, tác giả…" />
-        <Select label="Định dạng" value={format} set={type} options={formats} />
-        <Select
-          label="Trạng thái"
-          value={status}
-          set={check}
-          options={Object.fromEntries(
-            Object.entries(states).filter(
-              ([k]) => !["RETURNED", "DRAFT"].includes(k),
-            ),
-          )}
-        />
-        <button
-          aria-label="Làm mới kho"
-          disabled={busy}
-          onClick={() => {
-            refresh();
-            reload((n) => n + 1);
-          }}
-        >
-          <RefreshCw size={16} />
-        </button>
-      </div>
-      {(rows === false || breath === false) && (
-        <p role="alert">Một phần kho chưa tải được. Vui lòng làm mới.</p>
-      )}
-      <Grid
-        rows={results}
-        target={target}
-        key={JSON.stringify([q, format, status])}
-        empty={
-          rows === null || breath === null
-            ? "Đang tải…"
-            : "Không có tài liệu phù hợp."
-        }
-        cols={[
-          "Tên tài liệu & Đối tượng áp dụng",
-          "Định dạng",
-          "Tác giả / Nguồn",
-          "Phiên bản",
-          "Đang dùng",
-          "Trạng thái",
-          "Thao tác",
-        ]}
-        cells={(r, expanded, open) => {
-          const Icon = { video: PlayCircle, pdf: FileText, breath: Wind }[
-            r.kind
-          ];
-          return [
-            <div key="title">
-              <strong>{r.title}</strong>
-              <small>
+          <button
+            disabled={!rows}
+            onClick={() => {
+              check("PENDING");
+              query("");
+              type("");
+            }}
+          >
+            <Badge state="PENDING">
+              {rows ? rows.filter((r) => r.state === "PENDING").length : "—"}{" "}
+              tài liệu chờ duyệt
+            </Badge>
+          </button>
+        </Heading>
+        <div className="ad-filters">
+          <Query value={q} set={query} hint="Tìm theo tên tài liệu, tác giả…" />
+          <Select
+            label="Định dạng"
+            value={format}
+            set={type}
+            options={materialFormats}
+          />
+          <Select
+            label="Trạng thái"
+            value={status}
+            set={check}
+            options={materialStates}
+          />
+          <button
+            type="button"
+            aria-label="Làm mới kho"
+            title="Làm mới kho"
+            disabled={busy}
+            onClick={refreshAll}
+          >
+            <RefreshCw size={16} />
+          </button>
+        </div>
+        {(rows === false || breath === false) && (
+          <p role="alert">Một phần kho chưa tải được. Vui lòng làm mới.</p>
+        )}
+        <Grid
+          rows={results}
+          key={JSON.stringify([q, format, status])}
+          empty={
+            rows === null || breath === null
+              ? "Đang tải…"
+              : "Không có tài liệu phù hợp."
+          }
+          cols={[
+            "Tên tài liệu & Đối tượng áp dụng",
+            "Định dạng",
+            "Tác giả / Nguồn",
+            "Phiên bản",
+            "Đang dùng",
+            "Trạng thái",
+            "Thao tác",
+          ]}
+          cells={(r) => {
+            const Icon = { video: PlayCircle, pdf: FileText, breath: Wind }[
+              r.kind
+            ];
+            return [
+              <div key="title">
+                <strong>{r.title}</strong>
+                <small>
+                  {r.kind === "breath"
+                    ? r.hint
+                    : "Đối tượng: " + (r.audience || "—")}
+                </small>
+              </div>,
+              <Badge key="format" state={r.kind}>
+                <Icon size={15} />
+                {materialFormats[r.kind]}
+              </Badge>,
+              <div key="author">
                 {r.kind === "breath"
-                  ? r.hint
-                  : "Đối tượng · " + (r.audience || "—")}
-              </small>
-            </div>,
-            <Badge key="format" state={r.kind}>
-              <Icon size={15} />
-              {formats[r.kind]}
-            </Badge>,
-            r.shared
-              ? "Kho dùng chung SSCare"
-              : r.author_name || r.source || "—",
-            r.version ? "v" + r.version : "—",
-            r.plans != null ? r.plans + " kế hoạch" : "—",
-            <Badge key="state" state={r.display} />,
-            <button
-              key="show"
-              aria-expanded={expanded}
-              className={r.state === "PENDING" ? "ad-primary" : ""}
-              onClick={open}
-            >
-              {expanded
-                ? "Thu gọn"
-                : r.kind === "breath"
-                  ? "Tập thử"
-                  : "Xem & Duyệt"}
-            </button>,
-          ];
-        }}
-        detail={(r) =>
-          r.kind === "breath" ? (
-            <Player item={r} />
-          ) : (
-            <fieldset disabled={busy}>{render(r)}</fieldset>
-          )
-        }
-      />
+                  ? "Kho dùng chung SSCare"
+                  : r.author_name || r.source || "—"}
+                {r.kind !== "breath" &&
+                  r.source &&
+                  r.source !== r.author_name && <small>{r.source}</small>}
+              </div>,
+              materialVersion(r),
+              r.plans != null ? r.plans + " kế hoạch" : "—",
+              <Badge key="state" state={r.display}>
+                {r.kind === "breath"
+                  ? "Đã phát hành"
+                  : materialStates[r.display]}
+              </Badge>,
+              <button
+                key="show"
+                className={r.state === "PENDING" ? "ad-primary" : ""}
+                onClick={() => onDetail(r.id)}
+              >
+                {r.kind === "breath" ? "Xem chi tiết" : "Xem & Duyệt"}
+              </button>,
+            ];
+          }}
+        />
+      </div>
+      {target && (
+        <MaterialReview
+          key={target + ":" + (selected?.display || "")}
+          row={selected}
+          rows={rows || []}
+          pending={!selected && (rows === null || breath === null)}
+          failed={!selected && (rows === false || breath === false)}
+          busy={busy}
+          save={save}
+          refresh={refreshAll}
+          back={onBack}
+        />
+      )}
     </>
   );
 }

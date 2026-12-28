@@ -179,6 +179,8 @@ export default function Materials({
   refreshKey,
   target,
   pendingOnly,
+  onDetail,
+  onBack,
 }) {
   const path = admin ? "/admin/experts/materials" : "/v1/experts/materials";
   const [rows, set] = useState(null),
@@ -239,11 +241,13 @@ export default function Materials({
       edit(false);
       toast.success("Đã cập nhật tài liệu.");
       await load();
+      return true;
     } catch {
       toast.error(
         "Kiểm tra nội dung, định dạng tệp hoặc tải lại phiên bản mới nhất.",
       );
       wait(false);
+      return false;
     }
   }
   function decide(e, r) {
@@ -404,7 +408,9 @@ export default function Materials({
         pendingOnly={pendingOnly}
         refresh={load}
         busy={busy}
-        render={render}
+        save={save}
+        onDetail={onDetail}
+        onBack={onBack}
       />
     );
   const list = (rows || []).filter(

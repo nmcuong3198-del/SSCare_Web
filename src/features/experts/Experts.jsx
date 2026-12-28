@@ -588,6 +588,7 @@ function Desk({ admin }) {
     ? params.get("tab")
     : allowed[0];
   const personId = tab === "people" ? params.get("target") : null;
+  const materialId = admin && tab === "materials" ? params.get("target") : null;
   const person = personId ? available.find((p) => p.id === personId) : null;
   const second = tab === "questions" || tab === "assign";
   function go(next, target, pending = false) {
@@ -616,13 +617,15 @@ function Desk({ admin }) {
         key={
           tab +
           ":" +
-          (tab === "people" ? "" : params.get("target") || "") +
+          (tab === "people" || (admin && tab === "materials")
+            ? ""
+            : params.get("target") || "") +
           ":" +
           params.has("pending")
         }
       >
         <FocusRecord
-          target={personId ? null : params.get("target")}
+          target={personId || materialId ? null : params.get("target")}
           eventId={params.get("event")}
         />
         {!data ? (
@@ -699,8 +702,10 @@ function Desk({ admin }) {
               refreshKey={reload}
               target={params.get("target")}
               pendingOnly={params.has("pending")}
+              onDetail={(id) => go("materials", id, params.has("pending"))}
+              onBack={() => go("materials", null, params.has("pending"))}
             />
-            {admin && content && !operations && (
+            {admin && content && !operations && !materialId && (
               <section className="community-block">
                 <h2>Duyệt Tình huống gỡ rối</h2>
                 <ExpertPanel admin />
