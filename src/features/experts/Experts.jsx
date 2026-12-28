@@ -19,6 +19,7 @@ import { WorkspaceBar, FocusRecord } from "./WorkspaceBar";
 import { LockKeyhole, Globe, GraduationCap, Camera } from "lucide-react";
 import "./desk.css";
 import "./admin.css";
+import ExpertDetail from "./ExpertDetail";
 
 const root = "/v1/experts",
   adminPath = "/admin/experts";
@@ -418,136 +419,6 @@ function Profile({ p, save }) {
     </article>
   );
 }
-function Review({ p, save, operations, profile }) {
-  const [reason, setReason] = useState("");
-  const [section, setSection] = useState("");
-  const [confirmed, setConfirmed] = useState(false);
-  const act = (action, title, needs = false) => (
-    <button
-      disabled={
-        (needs && !reason.trim()) ||
-        (action === "RETURNED" && !section) ||
-        (action === "APPROVED" &&
-          (!confirmed || p.verification?.issues?.length !== 0))
-      }
-      onClick={() => {
-        if (
-          window.confirm(
-            title +
-              " · " +
-              p.form.name +
-              (action === "PAUSE"
-                ? " · Số hồ sơ bị ảnh hưởng " + p.affected
-                : "") +
-              "?",
-          )
-        )
-          save(adminPath + "/" + p.id, {
-            revision: p.revision,
-            action,
-            reason: needs ? reason.trim() : null,
-            section: action === "RETURNED" ? section : null,
-            confirmed: action === "APPROVED" && confirmed,
-          });
-      }}
-    >
-      {title}
-    </button>
-  );
-  return (
-    <div className="person-review">
-      {" "}
-      {profile && (
-        <p>
-          {p.package_code === "FREE"
-            ? "Gói miễn phí · Đang sử dụng"
-            : "Chưa chọn gói"}
-        </p>
-      )}
-      {profile && (
-        <>
-          <Fields form={p.form} />
-          <Evidence
-            p={p}
-            base={adminPath + "/" + p.id}
-            admin
-            download={download}
-          />
-          {p.attached && (
-            <button
-              onClick={() =>
-                download(adminPath + "/" + p.id + "/evidence/" + p.revision)
-              }
-            >
-              Tải minh chứng
-            </button>
-          )}
-          <p>{p.reason}</p>
-        </>
-      )}
-      {p.status === "PENDING" && (
-        <>
-          <label>
-            <input
-              type="checkbox"
-              checked={confirmed}
-              onChange={(e) => setConfirmed(e.target.checked)}
-            />{" "}
-            Tôi đã đối chiếu thông tin, kinh nghiệm và từng minh chứng với bản
-            gốc.
-          </label>
-          <label>
-            Mục yêu cầu bổ sung
-            <select
-              value={section}
-              onChange={(e) => setSection(e.target.value)}
-            >
-              <option value="">Chọn mục khi yêu cầu bổ sung</option>
-              {[
-                "Thông tin cá nhân",
-                "Văn bằng",
-                "Kinh nghiệm",
-                "Đào tạo tham vấn",
-                "Thực hành",
-                "Trẻ và gia đình",
-              ].map((k) => (
-                <option key={k}>{k}</option>
-              ))}
-            </select>
-          </label>
-        </>
-      )}
-      <textarea
-        maxLength={1950}
-        placeholder="Mục cần sửa và lý do"
-        value={reason}
-        onChange={(e) => setReason(e.target.value)}
-      />
-      {p.status === "PENDING" && (
-        <>
-          {act("APPROVED", "Duyệt")}
-          {act("RETURNED", "Yêu cầu bổ sung", true)}
-          {act("REJECTED", "Từ chối", true)}
-        </>
-      )}
-      {operations && p.approved && (
-        <>
-          <p>Bản công khai · {p.public_name}</p>
-          {p.active &&
-            act(
-              p.intake ? "DISABLE" : "ENABLE",
-              p.intake ? "Tắt nhận câu hỏi" : "Bật nhận câu hỏi",
-            )}
-          {act(
-            p.active ? "PAUSE" : "RESUME",
-            p.active ? "Tạm ngừng" : "Khôi phục",
-            p.active,
-          )}
-        </>
-      )}
-    </div>
-  );
-}
 function Ticket({ q, save }) {
   return (
     <article data-record={q.id}>
@@ -671,6 +542,7 @@ function Desk({ admin }) {
       await api.post(url, body);
       toast.success("Đã lưu");
       setReload((v) => v + 1);
+      return true;
     } catch (e) {
       toast.error(
         e.response?.data?.detail ||
@@ -715,6 +587,8 @@ function Desk({ admin }) {
   const tab = allowed.includes(params.get("tab"))
     ? params.get("tab")
     : allowed[0];
+  const personId = tab === "people" ? params.get("target") : null;
+  const person = personId ? available.find((p) => p.id === personId) : null;
   const second = tab === "questions" || tab === "assign";
   function go(next, target, pending = false) {
     setParams({
@@ -740,11 +614,15 @@ function Desk({ admin }) {
       <div
         className="experts"
         key={
-          tab + ":" + (params.get("target") || "") + ":" + params.has("pending")
+          tab +
+          ":" +
+          (tab === "people" ? "" : params.get("target") || "") +
+          ":" +
+          params.has("pending")
         }
       >
         <FocusRecord
-          target={params.get("target")}
+          target={personId ? null : params.get("target")}
           eventId={params.get("event")}
         />
         {!data ? (
@@ -769,22 +647,27 @@ function Desk({ admin }) {
             {profile && <ScaleLicenses admin />}
           </>
         ) : tab === "people" ? (
-          <People
-            rows={available}
-            profile={profile}
-            target={params.get("target")}
-            pending={params.has("pending")}
-            busy={busy}
-            render={(p) => (
-              <Review
-                key={p.id + p.revision}
-                p={p}
-                save={save}
+          <>
+            <div hidden={!!personId}>
+              <People
+                rows={available}
+                profile={profile}
+                pending={params.has("pending")}
+                onDetail={(id) => go("people", id, params.has("pending"))}
+              />
+            </div>
+            {personId && (
+              <ExpertDetail
+                key={personId + ":" + person?.revision}
+                p={person}
                 profile={profile}
                 operations={operations}
+                save={save}
+                busy={busy}
+                back={() => go("people", null, params.has("pending"))}
               />
             )}
-          />
+          </>
         ) : tab === "assign" ? (
           <>
             <Assignments

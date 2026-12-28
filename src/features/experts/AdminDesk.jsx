@@ -415,7 +415,7 @@ export function AdminHome({ profiles, allowed, go, profile, refresh }) {
     </>
   );
 }
-export function People({ rows, profile, target, pending, busy, render }) {
+export function People({ rows, profile, pending, onDetail }) {
   const [q, query] = useState(""),
     [title, job] = useState(""),
     [status, check] = useState(pending ? "PENDING" : ""),
@@ -480,7 +480,6 @@ export function People({ rows, profile, target, pending, busy, render }) {
       </div>
       <Grid
         rows={list}
-        target={target}
         key={JSON.stringify([q, title, status, active])}
         cols={[
           "Chuyên gia",
@@ -490,8 +489,7 @@ export function People({ rows, profile, target, pending, busy, render }) {
           "Ca đồng hành",
           "Thao tác",
         ]}
-        detail={(p) => <fieldset disabled={busy}>{render(p)}</fieldset>}
-        cells={(p, expanded, open) => [
+        cells={(p) => [
           <div className="ad-person" key="name">
             {p.photo ? (
               <img alt="" src={"data:image/jpeg;base64," + p.photo} />
@@ -525,8 +523,8 @@ export function People({ rows, profile, target, pending, busy, render }) {
                 : "Chưa kích hoạt"}
           </Badge>,
           (p.affected ?? 0) + " gia đình",
-          <button key="show" aria-expanded={expanded} onClick={open}>
-            {expanded ? "Thu gọn" : "Xem chi tiết"}
+          <button key="show" onClick={() => onDetail(p.id)}>
+            Xem chi tiết
           </button>,
         ]}
       />
