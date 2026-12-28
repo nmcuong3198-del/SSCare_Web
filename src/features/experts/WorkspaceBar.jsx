@@ -103,9 +103,18 @@ export function WorkspaceBar({ admin, allowed, tab, go, count }) {
         </nav>
       </div>
       {title && (!admin || tab === "community") && (
-        <div className="desk-intro">
-          <h1>{title}</h1>
-          <p>{description}</p>
+        <div
+          className={
+            "desk-intro" +
+            (["work", "questions"].includes(tab) ? " xp-subnav" : "")
+          }
+        >
+          {!["work", "questions"].includes(tab) && (
+            <>
+              <h1>{title}</h1>
+              <p>{description}</p>
+            </>
+          )}
           {sub.length > 0 && (
             <nav aria-label="Chuyên mục">
               {sub.map((k) => (

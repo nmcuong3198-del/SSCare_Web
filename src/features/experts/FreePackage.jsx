@@ -31,10 +31,10 @@ export default function FreePackage() {
     <section className="ex-free" aria-label="Gói chuyên gia">
       <div>
         <small>Gói hiện hành</small>
-        <strong>Gói miễn phí</strong>
+        <strong>Gói Chuyên gia Miễn phí</strong>
         <p aria-live="polite">
           {state === "active"
-            ? "Đang sử dụng"
+            ? "Đang hoạt động"
             : state === "loading"
               ? "Đang cập nhật…"
               : state === "error"

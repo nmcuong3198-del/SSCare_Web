@@ -1,4 +1,23 @@
-import { CalendarDays, Users, ListChecks } from "lucide-react";
+import {
+  CalendarDays,
+  Users,
+  ListChecks,
+  ShieldCheck,
+  FilePenLine,
+  Flag,
+  ArrowLeft,
+  Plus,
+  Pencil,
+  Trash2,
+  LockKeyhole,
+  Share2,
+  Clock,
+  RefreshCw,
+  ClipboardCheck,
+  Image,
+  Inbox,
+  MessagesSquare,
+} from "lucide-react";
 import { fold } from "./search";
 import ReferenceShelf from "./ReferenceShelf";
 import Materials from "./Materials";
@@ -337,9 +356,130 @@ function Editor({ item, commit, cancel }) {
     </form>
   );
 }
-function CaseDetail({ detail, tab, setTab, refresh, period, onPeriod }) {
+const scopeNames = {
+  CHECKIN: "Cảm xúc",
+  MEASURE: "Số đo",
+  ACTION: "Hành động",
+  NOTE: "Ghi chú",
+  MEDIA: "Ảnh/video",
+  SCALE: "Thang đo",
+  REPORT: "Báo cáo",
+};
+const initials = (name) =>
+  String(name || "?")
+    .trim()
+    .split(/\s+/)
+    .slice(-2)
+    .map((x) => x[0])
+    .join("")
+    .toUpperCase();
+const dateLabel = (value) =>
+  value ? String(value).slice(0, 10).split("-").reverse().join("/") : "—";
+const caseStage = (value) =>
+  value === "WAIT_PLAN" ? "Chờ kế hoạch" : "Đang đồng hành";
+function Avatar({ name, index = 0 }) {
+  return (
+    <span className="xp-avatar" data-variant={index % 3}>
+      {initials(name)}
+    </span>
+  );
+}
+function PublishedGuidance({ info, refresh }) {
+  const [data, setData] = useState(null),
+    [busy, setBusy] = useState(false),
+    [failed, setFailed] = useState(false),
+    [reload, bump] = useState(0);
+  useEffect(() => {
+    let live = true;
+    api
+      .get(root + "/cases")
+      .then((rows) => {
+        if (live) {
+          setData(rows.find((r) => r.id === info.id && r.nickname));
+          setFailed(false);
+        }
+      })
+      .catch(() => {
+        if (live) setFailed(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [info.id, reload]);
+  async function publish(e) {
+    e.preventDefault();
+    const body = new FormData(e.currentTarget).get("body").trim();
+    if (
+      !body ||
+      busy ||
+      !data ||
+      !window.confirm("Phát hành lời dặn cho gia đình?")
+    )
+      return;
+    setBusy(true);
+    try {
+      await api.post(root + "/care/" + info.id + "/PUBLISH", {
+        revision: info.revision,
+        body,
+        requestId: crypto.randomUUID(),
+      });
+      toast.success("Đã phát hành lời dặn");
+      window.dispatchEvent(new Event("expert-activity"));
+      refresh();
+    } catch {
+      toast.error("Không phát hành được. Kiểm tra quyền và phiên bản dữ liệu.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="xp-guidance">
+      {failed ? (
+        <button onClick={() => bump((x) => x + 1)}>
+          Không tải được lời dặn · Thử lại
+        </button>
+      ) : data === null ? (
+        <p>Đang tải lời dặn…</p>
+      ) : !data ? (
+        <p>Không còn quyền xem lời dặn.</p>
+      ) : (
+        <>
+          <h3>Lời dặn đã phát hành</h3>
+          {data.guidance ? (
+            <p className="xp-inset xp-story">{data.guidance}</p>
+          ) : (
+            <p>Chưa có lời dặn đã phát hành.</p>
+          )}
+          <form onSubmit={publish}>
+            <label>
+              Lời dặn cho gia đình
+              <textarea required name="body" maxLength={4000} />
+            </label>
+            <button className="primary" disabled={busy}>
+              Phát hành lời dặn
+            </button>
+          </form>
+        </>
+      )}
+    </div>
+  );
+}
+function CaseDetail({
+  detail,
+  tab,
+  setTab,
+  refresh,
+  period,
+  onPeriod,
+  focusSection,
+}) {
+  useEffect(() => {
+    if (focusSection)
+      document.getElementById(focusSection)?.scrollIntoView({ block: "start" });
+  }, [focusSection]);
   const [editing, edit] = useState(null),
-    [busy, wait] = useState(false);
+    [busy, wait] = useState(false),
+    [noteTab, setNoteTab] = useState("private");
   const info = detail.case;
   const canAssign = info.groups_allowed.includes("ACTION");
   const list = (k) => detail.records.filter((r) => r.kind === k);
@@ -367,6 +507,7 @@ function CaseDetail({ detail, tab, setTab, refresh, period, onPeriod }) {
         time: item.time,
       });
       toast.success("Đã lưu");
+      window.dispatchEvent(new Event("expert-activity"));
       edit(null);
       refresh();
     } catch {
@@ -485,49 +626,261 @@ function CaseDetail({ detail, tab, setTab, refresh, period, onPeriod }) {
       </article>
     );
   }
+  const card = list("CARD")[0];
+  const cardBody = card?.body || {};
+  const cardEdit = () => (card ? edit(card) : begin("CARD"));
   return (
-    <fieldset disabled={busy}>
-      <h2>
-        {info.nickname} · {info.contact}
-      </h2>
-      <p>
-        Kỳ dữ liệu {info.since_date} – {info.through_date} · Hạn xem{" "}
-        {info.valid_until}
-      </p>
-      {tabNames.map((name, i) => (
-        <button
-          key={name}
-          disabled={!!editing}
-          className={i === tab ? "primary" : ""}
-          onClick={() => setTab(i)}
+    <fieldset disabled={busy} className="xp-case-detail">
+      <section className="xp-card xp-case-hero">
+        <div className="xp-case-top">
+          <Avatar name={info.nickname} />
+          <div className="xp-case-name">
+            <h1>{info.nickname}</h1>
+            <p>
+              {info.contact && info.contact + " · "}
+              {dateLabel(info.since_date)} – {dateLabel(info.through_date)} ·{" "}
+              <strong>{caseStage(info.stage)}</strong>
+            </p>
+          </div>
+          <span
+            className="xp-pill"
+            data-tone={cardBody.flag === "ATTENTION" ? "amber" : "blue"}
+          >
+            <Flag size={14} />
+            {choices.flag[cardBody.flag] || choices.flag.NONE}
+          </span>
+          <button
+            disabled={!!editing}
+            className="xp-outline"
+            onClick={() => {
+              setTab(0);
+              cardEdit();
+            }}
+          >
+            <Flag size={15} /> Đổi cờ
+          </button>
+        </div>
+        <div
+          className="xp-case-tabs"
+          role="group"
+          aria-label="Chuyên mục ca đồng hành"
         >
-          {name}
-        </button>
-      ))}
+          {tabNames.map((name, i) => (
+            <button
+              key={name}
+              disabled={!!editing}
+              aria-current={i === tab ? "page" : undefined}
+              onClick={() => setTab(i)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      </section>
       {editing ? (
         <Editor item={editing} commit={commit} cancel={() => edit(null)} />
       ) : (
         <>
           {tab === 0 && (
             <>
-              <p>
-                Thông tin bổ sung và ghi chú chỉ dành cho chuyên gia phụ trách.
-              </p>
-              {!list("CARD").length && (
-                <button onClick={() => begin("CARD")}>
-                  Bổ sung thông tin và phân loại
-                </button>
+              <div className="xp-grid xp-two xp-case-columns">
+                <section className="xp-card xp-case-panel">
+                  <div className="xp-subhead">
+                    <h2>
+                      <ShieldCheck size={22} /> Thông tin gia đình đã chia sẻ
+                    </h2>
+                    <span className="xp-pill">Đang hiệu lực</span>
+                  </div>
+                  <div className="xp-inset">
+                    <small>NGUỒN CHIA SẺ</small>
+                    <p>{info.contact || "Chưa có tên liên hệ"} · Chủ hồ sơ</p>
+                  </div>
+                  <div className="xp-inset">
+                    <small>PHẠM VI DỮ LIỆU ĐƯỢC PHÉP XEM</small>
+                    <div className="xp-badges">
+                      {(info.groups_allowed || []).map((k) => (
+                        <span className="xp-pill" key={k}>
+                          {scopeNames[k] || k}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="xp-case-footer">
+                    <span>
+                      <CalendarDays size={16} /> Kỳ dữ liệu chia sẻ
+                    </span>
+                    <strong>
+                      {dateLabel(info.since_date)} –{" "}
+                      {dateLabel(info.through_date)}
+                    </strong>
+                  </div>
+                  <div className="xp-case-footer">
+                    <span>
+                      <Clock size={16} /> Hạn quyền truy cập
+                    </span>
+                    <strong>{dateLabel(info.valid_until)}</strong>
+                  </div>
+                </section>
+                <section className="xp-card xp-case-panel">
+                  <div className="xp-subhead">
+                    <h2>
+                      <FilePenLine size={22} /> Phần chuyên gia bổ sung
+                    </h2>
+                    <button className="xp-outline" onClick={cardEdit}>
+                      <Pencil size={15} /> Chỉnh sửa
+                    </button>
+                  </div>
+                  <div className="xp-grid xp-two">
+                    <div className="xp-inset">
+                      <small>Tên gọi khác</small>
+                      <p>{cardBody.alias || "Chưa bổ sung"}</p>
+                    </div>
+                    <div className="xp-inset">
+                      <small>Địa chỉ</small>
+                      <p>
+                        {[cardBody.address, cardBody.city]
+                          .filter(Boolean)
+                          .join(", ") || "Chưa bổ sung"}
+                      </p>
+                    </div>
+                  </div>
+                  {(cardBody.email || cardBody.phone) && (
+                    <div className="xp-inset">
+                      <small>Liên hệ bổ sung</small>
+                      <p>
+                        {[cardBody.email, cardBody.phone]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    </div>
+                  )}
+                  <div className="xp-inset">
+                    <small>Điểm cần lưu ý</small>
+                    <p className="xp-story">
+                      {cardBody.reason || "Chưa có ghi chú lưu ý."}
+                    </p>
+                  </div>
+                  {card && (
+                    <div className="xp-case-footer">
+                      <span>Cập nhật lần cuối</span>
+                      <strong>{stamp(card.changed)}</strong>
+                    </div>
+                  )}
+                </section>
+              </div>
+              <section className="xp-card xp-notes">
+                <div className="xp-subhead">
+                  <div>
+                    <h2>Ghi chú hồ sơ</h2>
+                    <p>
+                      Quản lý ghi chú chuyên môn nội bộ và nội dung phát hành
+                      cho gia đình.
+                    </p>
+                  </div>
+                  {noteTab === "private" && (
+                    <button className="primary" onClick={() => begin("NOTE")}>
+                      <Plus size={17} /> Thêm ghi chú
+                    </button>
+                  )}
+                </div>
+                <div className="xp-note-tabs">
+                  <button
+                    aria-pressed={noteTab === "private"}
+                    onClick={() => setNoteTab("private")}
+                  >
+                    <LockKeyhole size={15} /> Ghi chú nội bộ{" "}
+                    <small>Chỉ chuyên gia xem</small>
+                  </button>
+                  <button
+                    aria-pressed={noteTab === "published"}
+                    onClick={() => setNoteTab("published")}
+                  >
+                    <Share2 size={15} /> Nội dung phát hành cho gia đình
+                  </button>
+                </div>
+                {noteTab === "private" ? (
+                  list("NOTE").length ? (
+                    list("NOTE").map((r) => (
+                      <div className="xp-note" key={r.id}>
+                        <div className="xp-subhead">
+                          <div className="xp-badges">
+                            <span className="xp-pill">
+                              <LockKeyhole size={13} /> Nội bộ
+                            </span>
+                            <small>
+                              {stamp(r.changed)} · v{r.rev}
+                            </small>
+                          </div>
+                          <div className="xp-controls">
+                            <button
+                              className="xp-icon-button"
+                              aria-label="Chỉnh sửa ghi chú"
+                              onClick={() => edit(r)}
+                            >
+                              <Pencil size={16} />
+                            </button>
+                            <button
+                              className="xp-icon-button"
+                              aria-label="Xóa ghi chú"
+                              onClick={() => commit("DELETE", r)}
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </div>
+                        </div>
+                        <p className="xp-story">{r.body.text}</p>
+                      </div>
+                    ))
+                  ) : (
+                    <p>Chưa có ghi chú nội bộ.</p>
+                  )
+                ) : (
+                  <PublishedGuidance info={info} refresh={refresh} />
+                )}
+              </section>
+              {detail.records.some(
+                (r) =>
+                  r.state === "DRAFT" &&
+                  ["VISIT", "PLAN", "TASK"].includes(r.kind),
+              ) && (
+                <section className="xp-card xp-section" id="xp-case-drafts">
+                  <h2>Bản nháp cần hoàn thiện</h2>
+                  {detail.records
+                    .filter(
+                      (r) =>
+                        r.state === "DRAFT" &&
+                        ["VISIT", "PLAN", "TASK"].includes(r.kind),
+                    )
+                    .map((r) => (
+                      <div className="xp-subhead" key={r.id}>
+                        <span>{r.body.title || names[r.kind]}</span>
+                        <button
+                          onClick={() => {
+                            setTab(r.kind === "VISIT" ? 1 : 2);
+                            edit(r);
+                          }}
+                        >
+                          Tiếp tục chỉnh sửa
+                        </button>
+                      </div>
+                    ))}
+                </section>
               )}
-              <button onClick={() => begin("NOTE")}>Thêm ghi chú</button>
-              {list("CARD").map(record)}
-              {list("NOTE").map(record)}
             </>
           )}
           {tab === 1 && (
-            <>
-              <button onClick={() => begin("VISIT")}>Thêm buổi tư vấn</button>
+            <section className="xp-card xp-section">
+              <div className="xp-subhead">
+                <h2>Diễn biến &amp; buổi tư vấn</h2>
+                <button className="primary" onClick={() => begin("VISIT")}>
+                  <Plus size={16} /> Thêm buổi tư vấn
+                </button>
+              </div>
+              {!list("VISIT").length && (
+                <p>Chưa có buổi tư vấn được ghi nhận.</p>
+              )}
               {list("VISIT").map(record)}
-            </>
+            </section>
           )}
           {tab === 2 && (
             <>
@@ -537,22 +890,41 @@ function CaseDetail({ detail, tab, setTab, refresh, period, onPeriod }) {
                   info={info}
                 />
               )}
-              <button onClick={() => begin("PLAN")}>Thêm kế hoạch</button>
-              {list("PLAN").map(record)}
-              <ScaleOrders key={info.id} episode={info.id} />
+              <section className="xp-card xp-section" id="xp-case-plans">
+                <div className="xp-subhead">
+                  <h2>Kế hoạch và mục tiêu</h2>
+                  <button className="primary" onClick={() => begin("PLAN")}>
+                    <Plus size={16} /> Thêm kế hoạch
+                  </button>
+                </div>
+                {!list("PLAN").length && <p>Chưa có kế hoạch.</p>}
+                {list("PLAN").map(record)}
+              </section>
+              <section className="xp-card xp-section" id="xp-case-scales">
+                <h2>Thang đo và kết quả đánh giá</h2>
+                <ScaleOrders key={info.id} episode={info.id} />
+              </section>
             </>
           )}
           {tab === 5 && (
-            <CaseReport
-              info={info}
-              key={info.id}
-              period={period}
-              onPeriod={onPeriod}
-            />
+            <section className="xp-card xp-section">
+              <h2>Báo cáo ca đồng hành</h2>
+              <CaseReport
+                info={info}
+                key={info.id}
+                period={period}
+                onPeriod={onPeriod}
+              />
+            </section>
           )}
-          {tab === 4 && <CaseExchange key={info.id} episode={info.id} />}
+          {tab === 4 && (
+            <section className="xp-card xp-section" id="xp-case-exchange">
+              <h2>Trao đổi &amp; quan sát</h2>
+              <CaseExchange key={info.id} episode={info.id} />
+            </section>
+          )}
           {tab === 3 && (
-            <>
+            <section className="xp-card xp-section">
               <h3>Lượt có kết quả trong kỳ được chia sẻ</h3>
               {!detail.slots.length && <p>Chưa có kết quả được chia sẻ.</p>}
               {detail.slots.map((s) => (
@@ -566,6 +938,9 @@ function CaseDetail({ detail, tab, setTab, refresh, period, onPeriod }) {
                 </article>
               ))}
               <h3>Điều chỉnh một lượt</h3>
+              {!detail.upcoming.length && (
+                <p>Chưa có lượt có thể điều chỉnh.</p>
+              )}
               {detail.upcoming.map((s) => (
                 <details key={s.id}>
                   <summary>
@@ -603,6 +978,9 @@ function CaseDetail({ detail, tab, setTab, refresh, period, onPeriod }) {
                 </details>
               ))}
               <h3>Phiên bản kế hoạch và hành động</h3>
+              {!detail.versions.length && (
+                <p>Chưa có phiên bản đã phát hành.</p>
+              )}
               {detail.versions.map((v) => (
                 <details key={v.record_id + v.rev}>
                   <summary>
@@ -612,7 +990,7 @@ function CaseDetail({ detail, tab, setTab, refresh, period, onPeriod }) {
                   <Summary body={v.body} />
                 </details>
               ))}
-            </>
+            </section>
           )}
         </>
       )}
@@ -620,20 +998,22 @@ function CaseDetail({ detail, tab, setTab, refresh, period, onPeriod }) {
   );
 }
 
-export default function CaseWorkspace({ onQuestions, onInvites }) {
+export default function CaseWorkspace({ onQuestions, onInvites, target }) {
   const [period, onPeriod] = useState(null);
   const [view, setView] = useState(null),
-    [selected, select] = useState(""),
+    [selected, select] = useState(target || ""),
     [tab, setTab] = useState(0),
     [query, search] = useState(""),
     [flag, filter] = useState(""),
-    [key, reload] = useState(0);
+    [key, reload] = useState(0),
+    [page, setPage] = useState(1),
+    [focusSection, setFocusSection] = useState("");
   useEffect(() => {
     let live = true;
     api
       .get(root + (selected ? "/work/" + selected : "/dashboard"))
       .then((data) => {
-        if (live) setView(data);
+        if (live) setView(data || false);
       })
       .catch(() => {
         if (live) setView(false);
@@ -642,10 +1022,12 @@ export default function CaseWorkspace({ onQuestions, onInvites }) {
       live = false;
     };
   }, [selected, key]);
-  function go(id = "", index = 0) {
+  function go(id = "", index = 0, section = "") {
+    setFocusSection(section);
     setView(null);
     setTab(index);
     select(id);
+    window.scrollTo({ top: 0, behavior: "auto" });
     reload((x) => x + 1);
   }
   const rows = view?.cases || [];
@@ -659,11 +1041,35 @@ export default function CaseWorkspace({ onQuestions, onInvites }) {
     .map((r) => ({
       r,
       actions: [
-        [r.replacements, "hành động cần thay tài liệu", 2],
-        [r.newScales, "kết quả thang đo mới", 2],
-        [r.waiting, "tệp chờ xem", 4],
-        [r.drafts, "bản nháp", 0],
-        [Number(r.stage === "WAIT_PLAN"), "kế hoạch cần lập", 2],
+        [
+          r.replacements,
+          "Hành động cần thay tài liệu",
+          2,
+          ClipboardCheck,
+          "xp-case-plans",
+        ],
+        [
+          r.newScales,
+          "Kết quả thang đo mới",
+          2,
+          ClipboardCheck,
+          "xp-case-scales",
+        ],
+        [
+          r.waiting,
+          "Nội dung gia đình gửi chưa ghi nhận",
+          4,
+          Image,
+          "xp-case-exchange",
+        ],
+        [r.drafts, "Bản nháp cần hoàn thiện", 0, FilePenLine, "xp-case-drafts"],
+        [
+          Number(r.stage === "WAIT_PLAN"),
+          "Kế hoạch cần lập",
+          2,
+          ListChecks,
+          "xp-case-plans",
+        ],
       ].filter(([n]) => n > 0),
     }))
     .filter((t) => t.actions.length);
@@ -680,12 +1086,32 @@ export default function CaseWorkspace({ onQuestions, onInvites }) {
         ),
       ).includes(fold(query)),
   );
+  const pageSize = 5;
+  const pages = Math.max(1, Math.ceil(visible.length / pageSize));
+  const currentPage = Math.min(page, pages);
+  const shown = visible.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize,
+  );
+  const pendingCount =
+    total + Number(view?.invites || 0) + Number(view?.questions || 0);
   return (
-    <section className="cw">
-      {selected && <button onClick={() => go()}>‹ Tổng quan chuyên gia</button>}
-      <button onClick={() => go(selected, tab)}>Làm mới</button>
+    <section className="cw xp xp-work">
+      {selected && (
+        <div className="xp-breadcrumb">
+          <button onClick={() => go()}>
+            <ArrowLeft size={16} /> Gia đình đồng hành
+          </button>
+          <button className="xp-outline" onClick={() => go(selected, tab)}>
+            <RefreshCw size={16} /> Làm mới
+          </button>
+        </div>
+      )}
       {view === false ? (
-        <p>Không thể mở dữ liệu. Kiểm tra lại quyền đồng hành.</p>
+        <div className="xp-card" role="alert">
+          <p>Không thể mở dữ liệu. Kiểm tra lại quyền đồng hành.</p>
+          <button onClick={() => go(selected, tab)}>Thử lại</button>
+        </div>
       ) : !view ? (
         <p>Đang tải…</p>
       ) : selected ? (
@@ -695,152 +1121,311 @@ export default function CaseWorkspace({ onQuestions, onInvites }) {
           detail={view}
           tab={tab}
           setTab={setTab}
+          focusSection={focusSection}
           refresh={() => go(selected, tab)}
         />
       ) : (
         <>
-          <div className="cw-stats desk-cards">
+          <div className="xp-page-head">
             <div>
-              <Users />
-              <span>Trẻ đang đồng hành</span>
-              <strong>{rows.length} trẻ</strong>
-              <small>Hồ sơ đang theo dõi</small>
+              <h1>Tổng quan công việc</h1>
+              <p>
+                Theo dõi các ca đồng hành, việc cần xử lý và lịch hẹn sắp tới
+                của bạn.
+              </p>
             </div>
-            <div>
-              <ListChecks />
-              <span>Việc cần xử lý</span>
-              <strong>{total + view.invites + view.questions} việc chờ</strong>
-              <small>{tasks.length} gia đình có việc cần xử lý</small>
+            <div className="xp-controls">
+              <span className="xp-pill">
+                <CalendarDays size={16} />
+                {new Date().toLocaleDateString("vi-VN", {
+                  weekday: "long",
+                  day: "2-digit",
+                  month: "2-digit",
+                  year: "numeric",
+                  timeZone: "Asia/Ho_Chi_Minh",
+                })}
+              </span>
+              <button
+                className="xp-outline"
+                onClick={() => go()}
+                aria-label="Làm mới công việc"
+              >
+                <RefreshCw size={16} />
+              </button>
             </div>
-            <button disabled={!next} onClick={() => go(next.id)}>
-              <CalendarDays />
-              <span>Buổi tới gần nhất</span>
-              <strong>
-                {next
-                  ? next.appointment.slice(0, 16).replace("T", " · ")
-                  : "Chưa có lịch"}
-              </strong>
-              <small>{next?.nickname || "Lịch từ ghi chú đã lưu"}</small>
+          </div>
+          <div className="xp-grid xp-three xp-stats">
+            <div className="xp-card xp-stat">
+              <div>
+                <span>Trẻ đang đồng hành</span>
+                <strong>{rows.length} trẻ</strong>
+                <small>Hồ sơ đang theo dõi</small>
+              </div>
+              <span className="xp-icon">
+                <Users size={23} />
+              </span>
+            </div>
+            <div className="xp-card xp-stat">
+              <div>
+                <span>Việc cần xử lý</span>
+                <strong className="xp-amber">{pendingCount} việc chờ</strong>
+                <small>{tasks.length} gia đình có việc cần xử lý</small>
+              </div>
+              <span className="xp-icon xp-gold">
+                <ListChecks size={23} />
+              </span>
+            </div>
+            <button
+              className="xp-card xp-stat"
+              disabled={!next}
+              onClick={() => go(next.id, 1)}
+            >
+              <div>
+                <span>Buổi tới gần nhất</span>
+                <strong className="xp-appointment">
+                  {next
+                    ? dateLabel(next.appointment) +
+                      " · " +
+                      next.appointment.slice(11, 16)
+                    : "Chưa có lịch"}
+                </strong>
+                <small>{next?.nickname || "Lịch từ ghi chú đã lưu"}</small>
+              </div>
+              <span className="xp-icon">
+                <CalendarDays size={23} />
+              </span>
             </button>
           </div>
-          <article className="pending-work">
-            <h2>Cần xử lý</h2>
-            <button onClick={onInvites}>Lời mời mới · {view.invites}</button>
-            <button onClick={onQuestions}>
-              Câu hỏi chờ trả lời · {view.questions}
-            </button>
-            {tasks.map(({ r, actions }) => (
-              <div key={r.id}>
-                <strong>{r.nickname}</strong>
-                {actions.map(([n, text, index]) => (
-                  <button key={text} onClick={() => go(r.id, index)}>
-                    {n} {text} →
-                  </button>
+          <div className="xp-subhead xp-work-heading">
+            <h2>
+              Cần xử lý{" "}
+              <span className="xp-pill" data-tone="amber">
+                {pendingCount} việc chờ
+              </span>
+            </h2>
+          </div>
+          <div className="xp-grid xp-three xp-task-grid">
+            {tasks.map(({ r, actions }, i) => (
+              <section className="xp-card xp-task-group" key={r.id}>
+                <div className="xp-task-person">
+                  <Avatar name={r.nickname} index={i} />
+                  <div>
+                    <strong>{r.nickname}</strong>
+                    <small>
+                      {actions.reduce((sum, [n]) => sum + Number(n), 0)} việc
+                      chờ xử lý
+                    </small>
+                  </div>
+                </div>
+                {actions.map(([n, title, index, Icon, section]) => (
+                  <div className="xp-task" key={title}>
+                    <div>
+                      <Icon size={19} />
+                      <strong>{title}</strong>
+                    </div>
+                    <div className="xp-subhead">
+                      <small>{n} việc chờ</small>
+                      <button
+                        className="primary"
+                        onClick={() => go(r.id, index, section)}
+                      >
+                        Xem chi tiết
+                      </button>
+                    </div>
+                  </div>
                 ))}
-              </div>
+              </section>
             ))}
-          </article>
-          <div className="cw-family-heading">
-            <h3>Gia đình đồng hành</h3>
-            <span role="status">
-              {visible.length} / {rows.length} hồ sơ
-            </span>
+            {(Number(view.invites) > 0 || Number(view.questions) > 0) && (
+              <section className="xp-card xp-task-group xp-global-task">
+                <div className="xp-task-person">
+                  <span className="xp-avatar">
+                    <Inbox size={19} />
+                  </span>
+                  <div>
+                    <strong>Yêu cầu mới</strong>
+                    <small>Chưa thuộc ca đồng hành</small>
+                  </div>
+                </div>
+                {Number(view.invites) > 0 && (
+                  <div className="xp-task">
+                    <div>
+                      <Inbox size={19} />
+                      <strong>Lời mời kết nối mới</strong>
+                    </div>
+                    <div className="xp-subhead">
+                      <small>{view.invites} lời mời</small>
+                      <button className="primary" onClick={onInvites}>
+                        Xem chi tiết
+                      </button>
+                    </div>
+                  </div>
+                )}
+                {Number(view.questions) > 0 && (
+                  <div className="xp-task">
+                    <div>
+                      <MessagesSquare size={19} />
+                      <strong>Câu hỏi chờ trả lời</strong>
+                    </div>
+                    <div className="xp-subhead">
+                      <small>{view.questions} câu hỏi</small>
+                      <button className="primary" onClick={onQuestions}>
+                        Xem chi tiết
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
+          </div>
+          {!pendingCount && (
+            <p className="xp-card xp-empty">Không có việc cần xử lý.</p>
+          )}
+          <div className="xp-subhead xp-work-heading">
+            <h2>Tình hình từng trẻ đang đồng hành</h2>
+            <small>
+              Hiển thị {shown.length} trong số {rows.length} trẻ
+            </small>
+          </div>
+          <section className="xp-card xp-family-filters">
+            <label>
+              Tìm kiếm
+              <input
+                type="search"
+                aria-label="Tìm gia đình"
+                placeholder="Tên, liên hệ, tỉnh thành hoặc mã đợt"
+                value={query}
+                onChange={(e) => {
+                  search(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+            <label>
+              Phân loại
+              <select
+                aria-label="Phân loại gia đình"
+                value={flag}
+                onChange={(e) => {
+                  filter(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="">Mọi phân loại</option>
+                {Object.entries(choices.flag).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </label>
             {(query || flag) && (
               <button
                 onClick={() => {
                   search("");
                   filter("");
+                  setPage(1);
                 }}
               >
-                Xóa bộ lọc gia đình
+                Xóa bộ lọc
               </button>
             )}
-          </div>
-          <div className="exgrid">
-            <input
-              type="search"
-              aria-label="Tìm gia đình"
-              placeholder="Tên, liên hệ, tỉnh thành hoặc mã đợt"
-              value={query}
-              onChange={(e) => search(e.target.value)}
-            />
-            <select
-              aria-label="Phân loại gia đình"
-              value={flag}
-              onChange={(e) => filter(e.target.value)}
+          </section>
+          <div className="xp-card xp-family-table">
+            <div
+              className="xp-table-scroll"
+              tabIndex={0}
+              role="region"
+              aria-label="Danh sách gia đình đồng hành"
             >
-              <option value="">Mọi phân loại</option>
-              {Object.entries(choices.flag).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </select>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Tên con</th>
+                    <th>Người liên hệ</th>
+                    <th>Trạng thái đợt</th>
+                    <th>Tiến độ gần nhất &amp; Ngày thực hiện</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map((r, i) => (
+                    <tr data-record={r.id} key={r.id}>
+                      <td>
+                        <div className="xp-task-person">
+                          <Avatar name={r.nickname} index={i} />
+                          <strong>{r.nickname}</strong>
+                        </div>
+                      </td>
+                      <td>{r.contact || "—"}</td>
+                      <td>
+                        <span
+                          className="xp-pill"
+                          data-tone={r.stage === "WAIT_PLAN" ? "amber" : "blue"}
+                        >
+                          {caseStage(r.stage)}
+                        </span>
+                        {r.flag === "ATTENTION" && (
+                          <small className="xp-warning-text">Cần lưu ý</small>
+                        )}
+                      </td>
+                      <td>
+                        <span>{r.description || "Chưa có ghi nhận"}</span>
+                        {r.event_on && <small>{dateLabel(r.event_on)}</small>}
+                        {r.appointment > now && (
+                          <small>
+                            Buổi tới: {dateLabel(r.appointment)} ·{" "}
+                            {r.appointment.slice(11, 16)}
+                          </small>
+                        )}
+                      </td>
+                      <td>
+                        <button className="xp-outline" onClick={() => go(r.id)}>
+                          Xem chi tiết
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                  {!shown.length && (
+                    <tr>
+                      <td colSpan={5}>Chưa có hồ sơ phù hợp.</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <div className="xp-pagination">
+              <small>
+                {visible.length
+                  ? "Hiển thị " +
+                    ((currentPage - 1) * pageSize + 1) +
+                    "–" +
+                    Math.min(currentPage * pageSize, visible.length) +
+                    " trên " +
+                    visible.length
+                  : "0 hồ sơ"}
+              </small>
+              <div className="xp-controls">
+                <button
+                  aria-label="Trang trước"
+                  disabled={currentPage <= 1}
+                  onClick={() => setPage(currentPage - 1)}
+                >
+                  ‹
+                </button>
+                <span className="xp-pill">
+                  {currentPage} / {pages}
+                </span>
+                <button
+                  aria-label="Trang sau"
+                  disabled={currentPage >= pages}
+                  onClick={() => setPage(currentPage + 1)}
+                >
+                  ›
+                </button>
+              </div>
+            </div>
           </div>
-          {!visible.length && <p>Chưa có hồ sơ phù hợp.</p>}
-          {visible.map((r) => (
-            <article data-record={r.id} key={r.id} className="cw-family">
-              <div className="cw-family-heading">
-                <h3>
-                  {r.nickname}
-                  {r.contact && " · " + r.contact}
-                </h3>
-                <div className="ex-badges">
-                  <span data-state={r.flag === "ATTENTION" ? "PENDING" : ""}>
-                    {choices.flag[r.flag] || choices.flag.NONE}
-                  </span>
-                  <span
-                    data-state={
-                      r.stage === "WAIT_PLAN" ? "PENDING" : "APPROVED"
-                    }
-                  >
-                    {r.stage === "WAIT_PLAN"
-                      ? "Chờ kế hoạch"
-                      : "Đang đồng hành"}
-                  </span>
-                  {r.drafts > 0 && <span>{r.drafts} bản nháp</span>}
-                </div>
-              </div>
-              <p>
-                {r.event_on
-                  ? r.event_on + " · " + r.description
-                  : "Chưa có ghi nhận"}
-              </p>
-              <p>
-                Buổi tới ·{" "}
-                {r.appointment &&
-                r.appointment >
-                  new Date()
-                    .toLocaleString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" })
-                    .replace(" ", "T")
-                  ? r.appointment.replace("T", " ")
-                  : "Chưa ghi lịch"}
-              </p>
-              {!!r.replacements && (
-                <button className="cw-replace" onClick={() => go(r.id, 2)}>
-                  {r.replacements} hành động cần thay tài liệu
-                </button>
-              )}
-              {!!r.newScales && (
-                <button onClick={() => go(r.id, 2)}>
-                  {r.newScales} kết quả thang đo mới
-                </button>
-              )}
-              {!!r.waiting && (
-                <button onClick={() => go(r.id, 4)}>
-                  {r.waiting} tệp chờ xem
-                </button>
-              )}
-              <div className="cw-actions">
-                <button className="primary" onClick={() => go(r.id)}>
-                  Xem chi tiết
-                </button>
-                <button onClick={() => go(r.id, 1)}>Diễn biến</button>
-                <button onClick={() => go(r.id, 5)}>Báo cáo</button>
-                <button onClick={() => go(r.id, 2)}>Kế hoạch</button>
-              </div>
-            </article>
-          ))}
         </>
       )}
     </section>

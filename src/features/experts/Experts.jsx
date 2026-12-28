@@ -1,8 +1,5 @@
 import { AdminHome, People, Assignments } from "./AdminDesk";
-import FreePackage from "./FreePackage";
-import { fold } from "./search";
 import ExpertDuties from "./ExpertDuties";
-import { Qualifications, Evidence } from "./Verification";
 import Materials from "./Materials";
 
 import ScaleLicenses from "./ScaleLicenses";
@@ -13,474 +10,17 @@ import toast from "react-hot-toast";
 import api from "@/shared/services/http/axiosClient";
 import "./experts.css";
 import { useSearchParams } from "react-router-dom";
-import auth from "@/features/auth/services/authService";
 import Library from "../library/Library";
 import { WorkspaceBar, FocusRecord } from "./WorkspaceBar";
-import { LockKeyhole, Globe, GraduationCap, Camera } from "lucide-react";
 import "./desk.css";
 import "./admin.css";
 import ExpertDetail from "./ExpertDetail";
+import ExpertProfile from "./ExpertProfile";
+import ExpertQuestions from "./ExpertQuestions";
+import "./expertWorkspace.css";
 
 const root = "/v1/experts",
   adminPath = "/admin/experts";
-const labels = {
-  name: "Tên hiển thị",
-  email: "Email",
-  phone: "Điện thoại",
-  title: "Chức danh",
-  ages: "Nhóm tuổi tư vấn",
-  focus: "Lĩnh vực",
-  intro: "Giới thiệu",
-  experience: "Kinh nghiệm",
-  major: "Chuyên ngành",
-  degree: "Trình độ",
-  periods: "Giai đoạn kinh nghiệm",
-  counselling: "Bằng thể hiện nội dung tham vấn",
-  qualification: "Văn bằng / chứng chỉ",
-  issuer: "Đơn vị cấp",
-  year: "Năm cấp",
-  wants: "Đăng ký trả lời câu hỏi của phụ huynh",
-  online: "Đăng ký tư vấn trực tuyến qua SSCare",
-  topic: "Chủ đề",
-  secondary: "Chủ đề phụ",
-  relation: "Quan hệ",
-  age: "Nhóm tuổi",
-  sign: "Biểu hiện",
-  story: "Tình huống",
-  context: "Bối cảnh",
-  source: "Nguồn quan sát",
-  start: "Bắt đầu",
-  frequency: "Tần suất",
-  trend: "Diễn biến",
-  impact: "Ảnh hưởng",
-  attempt: "Gia đình đã thử",
-  result: "Kết quả",
-  need: "Nhu cầu",
-  safety: "Lo ngại an toàn",
-  author: "Người trả lời",
-  sent: "Lúc gửi",
-  text: "Nội dung",
-  direction: "Hướng tiếp theo",
-  clarify: "Câu hỏi làm rõ",
-  type: "Loại bổ sung",
-};
-const status = {
-  DRAFT: "Bản nháp",
-  PENDING: "Chờ duyệt",
-  APPROVED: "Đã duyệt",
-  RETURNED: "Cần bổ sung",
-  REJECTED: "Từ chối",
-  QUEUE: "Chờ phân bổ",
-  FIRST: "Chờ phản hồi lượt 1",
-  PARENT: "Chờ phụ huynh bổ sung",
-  SECOND: "Chờ phản hồi lượt 2",
-  CLOSED: "Đã đóng",
-};
-function Fields({ form }) {
-  return (
-    <dl>
-      {Object.entries(form || {})
-        .filter(([, v]) => v)
-        .map(([k, v]) => (
-          <div key={k}>
-            <dt>{labels[k]}</dt>
-            <dd>
-              {k === "periods"
-                ? v
-                    .split(",")
-                    .map((x) => x.replace(":", " – "))
-                    .join(", ")
-                : v === "on"
-                  ? "Có"
-                  : k === "sent"
-                    ? new Date(v).toLocaleString("vi-VN")
-                    : v}
-            </dd>
-          </div>
-        ))}
-    </dl>
-  );
-}
-async function download(path) {
-  try {
-    const file = await api.get(path, { responseType: "blob" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(file);
-    const first = new Uint8Array(await file.slice(0, 1).arrayBuffer())[0];
-    a.download =
-      "minh-chung." + (first === 37 ? "pdf" : first === 137 ? "png" : "jpg");
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-  } catch {
-    toast.error("Không tải được minh chứng. Hãy tải lại trang.");
-  }
-}
-function Profile({ p, save }) {
-  const [preview, setPreview] = useState(null);
-  const [photo, setPhoto] = useState(undefined);
-  const current = photo === undefined ? p?.photo : photo;
-  async function pickPhoto(event) {
-    const input = event.currentTarget;
-    const file = input.files?.[0];
-    input.value = "";
-    if (!file) return;
-    if (!["image/png", "image/jpeg"].includes(file.type) || file.size > 1048576)
-      return toast.error("Chọn ảnh JPEG hoặc PNG tối đa 1 MiB.");
-    setReading(true);
-    try {
-      const reader = new FileReader();
-      const url = await new Promise((resolve, reject) => {
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-      const img = new Image();
-      img.src = url;
-      await img.decode();
-      if (
-        Math.max(img.width, img.height) > 4096 ||
-        img.width * img.height > 12000000
-      ) {
-        toast.error("Ảnh vượt giới hạn 4096 px mỗi chiều hoặc 12 MP.");
-        return;
-      }
-      setPhoto(url);
-    } catch {
-      toast.error(
-        "Không đọc được ảnh. Vui lòng chọn ảnh JPEG hoặc PNG hợp lệ.",
-      );
-    } finally {
-      setReading(false);
-    }
-  }
-  const avatar = current && (
-    <img
-      className="ex-photo"
-      src={photo === undefined ? "data:image/jpeg;base64," + current : current}
-      alt="Ảnh đại diện chuyên gia"
-    />
-  );
-  const user = auth.getCurrentUser();
-  const form = p?.form || {
-    name: user.displayName,
-    email: user.email,
-    phone: user.phone,
-  };
-  const [profession, setProfession] = useState(
-    form.title || "Nhà tham vấn tâm lý",
-  );
-  const [reading, setReading] = useState(false);
-  const read = (e) => Object.fromEntries(new FormData(e));
-  async function submit(e) {
-    e.preventDefault();
-    const submit = e.nativeEvent.submitter?.value === "submit";
-    const data = read(e.currentTarget);
-    if (reading) return;
-    const files = {};
-    for (const k of Object.keys(data)) {
-      if (typeof data[k] === "string") continue;
-      const file = data[k];
-      delete data[k];
-      if (!file?.size) continue;
-      if (file.size > 3145728) return toast.error("Mỗi minh chứng tối đa 3 MB");
-      files[k] = file;
-    }
-    if (submit && !files.file && !p?.attached)
-      return toast.error("Vui lòng chọn văn bằng");
-    if (!submit)
-      data.periods = data.periods
-        .split(",")
-        .filter((x) => x !== ":")
-        .join(",");
-    setReading(true);
-    try {
-      const proofs = {};
-      for (const [k, f] of Object.entries(files)) {
-        proofs[k] = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result).split(",")[1]);
-          reader.onerror = reject;
-          reader.readAsDataURL(f);
-        });
-      }
-      const file = proofs.file;
-      delete proofs.file;
-      await save(root + "/me", {
-        form: data,
-        photo: photo ? photo.split(",")[1] : photo,
-        proofs,
-        file,
-        revision: p?.revision || 0,
-        submit,
-      });
-    } catch {
-      toast.error("Không đọc được tệp minh chứng.");
-    } finally {
-      setReading(false);
-    }
-  }
-  return (
-    <article className="verify">
-      <div className="desk-title">
-        <div>
-          <span className="flag">{status[p?.status || "DRAFT"]}</span>
-          <h1>Hồ sơ đăng ký &amp; Xác minh chuyên môn</h1>
-          <p>
-            Hoàn thiện hồ sơ để SSCare xác minh chuyên môn và giới thiệu bạn đến
-            các gia đình.
-          </p>
-        </div>
-        <FreePackage />
-      </div>
-      {p?.active === false && p?.approved && (
-        <p role="alert">Hồ sơ đang tạm ngừng hoạt động.</p>
-      )}
-      {p?.reason && <p role="alert">Phản hồi từ quản trị viên · {p.reason}</p>}
-      <Evidence p={p} base={root + "/me"} download={download} />
-      {p?.attached && (
-        <button onClick={() => download(root + "/me/evidence/" + p.revision)}>
-          Tải minh chứng đã lưu
-        </button>
-      )}
-      {p?.status === "PENDING" ? (
-        <section className="ex-profile-block">
-          {avatar}
-          <h3>Đang chờ xác minh</h3>
-          <Fields form={form} />
-        </section>
-      ) : (
-        <form onSubmit={submit}>
-          <fieldset disabled={reading}>
-            {[
-              ["1. Thông tin liên hệ xác minh", ["email", "phone"]],
-              [
-                "2. Hồ sơ công khai",
-                ["name", "title", "ages", "focus", "intro", "experience"],
-              ],
-
-              ["3. Trình độ chuyên môn", ["qualification", "issuer", "year"]],
-            ].map(([heading, keys]) => (
-              <div key={heading} className="ex-profile-block">
-                <h3>
-                  {keys.includes("name") ? (
-                    <Globe />
-                  ) : keys.includes("year") ? (
-                    <GraduationCap />
-                  ) : (
-                    <LockKeyhole />
-                  )}
-                  {heading}
-                  <small>
-                    {keys.includes("name") ? "Công khai" : "Riêng tư"}
-                  </small>
-                </h3>
-                {keys.includes("name") && (
-                  <div className="ex-photo-edit">
-                    {avatar || (
-                      <span className="portrait">
-                        <Camera size={28} />
-                      </span>
-                    )}
-                    {p?.status !== "PENDING" && (
-                      <div>
-                        <label className="ex-choose">
-                          {current ? "Đổi ảnh đại diện" : "Chọn ảnh đại diện"}
-                          <input
-                            type="file"
-                            disabled={reading}
-                            accept="image/jpeg,image/png"
-                            onChange={pickPhoto}
-                          />
-                        </label>
-                        <small>
-                          JPEG hoặc PNG · Tối đa 1 MiB · Ảnh được cắt vuông và
-                          chỉ công khai sau khi duyệt.
-                        </small>
-                        {current && (
-                          <button
-                            type="button"
-                            disabled={reading}
-                            onClick={() => setPhoto("")}
-                          >
-                            Bỏ ảnh
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
-                <div className="exgrid">
-                  {keys.includes("email") && (
-                    <label>
-                      Họ và tên
-                      <input
-                        readOnly
-                        value={user.fullName || user.displayName || ""}
-                      />
-                    </label>
-                  )}
-                  {keys.map((k) => (
-                    <label key={k}>
-                      {labels[k]}
-                      {k === "title" ? (
-                        <select
-                          name={k}
-                          value={profession}
-                          onChange={(e) => setProfession(e.target.value)}
-                        >
-                          <option>Nhà tham vấn tâm lý</option>
-                          <option>Chuyên gia tâm lý</option>
-                        </select>
-                      ) : ["intro", "experience"].includes(k) ? (
-                        <textarea
-                          required
-                          name={k}
-                          maxLength={4000}
-                          defaultValue={form[k]}
-                        />
-                      ) : (
-                        <input
-                          name={k}
-                          required
-                          maxLength={250}
-                          type={k === "email" ? "email" : "text"}
-                          defaultValue={form[k]}
-                        />
-                      )}
-                    </label>
-                  ))}
-                  {keys.includes("year") && (
-                    <label>
-                      Văn bằng PDF, PNG hoặc JPEG · tối đa 3 MB
-                      <input
-                        name="file"
-                        type="file"
-                        accept=".pdf,.jpg,.jpeg,.png"
-                      />
-                    </label>
-                  )}
-                </div>
-              </div>
-            ))}
-            <section className="ex-profile-block">
-              <Qualifications
-                form={form}
-                profession={profession}
-                existing={p?.verification?.proofs}
-              />
-              {["wants", "online"].map((k) => (
-                <label key={k}>
-                  <input
-                    type="checkbox"
-                    name={k}
-                    defaultChecked={form[k] === "on"}
-                  />{" "}
-                  {labels[k]}
-                </label>
-              ))}
-            </section>
-            <div className="verify-actions">
-              <button formNoValidate>Lưu nháp</button>
-              <button
-                type="button"
-                onClick={(e) => {
-                  const values = read(e.currentTarget.form);
-                  setPreview(
-                    Object.fromEntries(
-                      [
-                        "name",
-                        "title",
-                        "ages",
-                        "focus",
-                        "intro",
-                        "experience",
-                        "qualification",
-                      ].map((k) => [k, values[k]]),
-                    ),
-                  );
-                }}
-              >
-                Xem trước hồ sơ công khai
-              </button>
-              <button value="submit" className="primary">
-                Gửi duyệt
-              </button>
-            </div>{" "}
-            {preview && (
-              <section>
-                <h3>Bản xem trước</h3>
-                {avatar}
-                <Fields form={preview} />
-              </section>
-            )}
-          </fieldset>
-        </form>
-      )}
-    </article>
-  );
-}
-function Ticket({ q, save }) {
-  return (
-    <article data-record={q.id}>
-      <span className="flag">{status[q.stage]}</span>{" "}
-      {q.created && <time>{new Date(q.created).toLocaleString("vi-VN")}</time>}
-      <h3>{q.form.sign}</h3>
-      <Fields
-        form={Object.fromEntries(
-          Object.entries(q.form).filter(([k]) => k !== "sign"),
-        )}
-      />
-      {q.first_reply && (
-        <>
-          <h4>Phản hồi lượt 1</h4>
-          <Fields form={q.first_reply} />
-        </>
-      )}
-      {q.follow_up && (
-        <>
-          <h4>Bổ sung</h4>
-          <Fields form={q.follow_up} />
-        </>
-      )}
-      {q.second_reply && <Fields form={q.second_reply} />}
-      {["FIRST", "SECOND"].includes(q.stage) && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            save(root + "/inbox/" + q.id, {
-              revision: q.revision,
-              form: Object.fromEntries(new FormData(e.currentTarget)),
-              draft: e.nativeEvent.submitter?.value === "draft",
-            });
-          }}
-        >
-          <label>
-            Nội dung tư vấn
-            <textarea name="text" required defaultValue={q.draft?.text} />
-          </label>
-          <label>
-            Hướng tiếp theo
-            <input
-              name="direction"
-              required
-              defaultValue={q.draft?.direction}
-            />
-          </label>
-          {q.stage === "FIRST" && (
-            <label>
-              Câu hỏi cần làm rõ (nếu có)
-              <input name="clarify" defaultValue={q.draft?.clarify} />
-            </label>
-          )}
-          <button formNoValidate value="draft">
-            Lưu nháp
-          </button>
-          <button className="primary">Gửi phản hồi</button>
-        </form>
-      )}
-    </article>
-  );
-}
 export default function Experts({ admin = false }) {
   const [params] = useSearchParams();
   return (
@@ -491,12 +31,10 @@ export default function Experts({ admin = false }) {
   );
 }
 function Desk({ admin }) {
-  const [stage, setStage] = useState("");
   const [params, setParams] = useSearchParams();
   const [reload, setReload] = useState(0),
     [data, setData] = useState(null),
-    [busy, setBusy] = useState(false),
-    [filter, setFilter] = useState("");
+    [busy, setBusy] = useState(false);
   useEffect(() => {
     let live = true;
     async function load() {
@@ -542,6 +80,7 @@ function Desk({ admin }) {
       await api.post(url, body);
       toast.success("Đã lưu");
       setReload((v) => v + 1);
+      window.dispatchEvent(new Event("expert-activity"));
       return true;
     } catch (e) {
       toast.error(
@@ -561,16 +100,6 @@ function Desk({ admin }) {
     items = data?.items || [];
   const working = !admin && profiles[0]?.approved && profiles[0]?.active;
   const available = profiles.filter((p) => p.status !== "DRAFT" || p.approved);
-  const tickets = items.filter(
-    (q) =>
-      (!stage || q.stage === stage) &&
-      fold(
-        [q.sign, q.topic, q.form?.topic, q.form?.sign, status[q.stage]].join(
-          " ",
-        ),
-      ).includes(fold(filter)),
-  );
-
   const allowed = admin
     ? [
         "admin",
@@ -590,19 +119,16 @@ function Desk({ admin }) {
   const personId = tab === "people" ? params.get("target") : null;
   const materialId = admin && tab === "materials" ? params.get("target") : null;
   const person = personId ? available.find((p) => p.id === personId) : null;
-  const second = tab === "questions" || tab === "assign";
   function go(next, target, pending = false) {
     setParams({
       tab: next,
       ...(target ? { target } : {}),
       ...(pending ? { pending: "1" } : {}),
     });
-    setStage("");
-    setFilter("");
     window.scrollTo(0, 0);
   }
   return (
-    <div className={admin ? "desk admin-desk" : "desk"}>
+    <div className={admin ? "desk admin-desk" : "desk expert-workspace"}>
       <WorkspaceBar
         admin={admin}
         allowed={allowed}
@@ -625,7 +151,11 @@ function Desk({ admin }) {
         }
       >
         <FocusRecord
-          target={personId || materialId ? null : params.get("target")}
+          target={
+            personId || materialId || tab === "work" || tab === "questions"
+              ? null
+              : params.get("target")
+          }
           eventId={params.get("event")}
         />
         {!data ? (
@@ -689,6 +219,7 @@ function Desk({ admin }) {
           </>
         ) : tab === "work" ? (
           <CaseWorkspace
+            target={params.get("target")}
             onInvites={() => go("invites")}
             onQuestions={() => go("questions")}
           />
@@ -712,60 +243,22 @@ function Desk({ admin }) {
               </section>
             )}
           </>
-        ) : tab === "articles" ? null : (
-          <>
-            {second && (
-              <button
-                className="desk-refresh"
-                onClick={() => setReload((x) => x + 1)}
-              >
-                Làm mới
-              </button>
-            )}
-            <fieldset disabled={busy}>
-              {second && (
-                <div className="stage-tabs">
-                  {["", ...new Set(items.map((q) => q.stage))].map((k) => (
-                    <button
-                      key={k}
-                      aria-pressed={k === stage}
-                      onClick={() => setStage(k)}
-                    >
-                      {k ? status[k] : "Tất cả"} ·{" "}
-                      {items.filter((q) => !k || q.stage === k).length}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {second && (
-                <input
-                  type="search"
-                  value={filter}
-                  onChange={(ev) => setFilter(ev.target.value)}
-                  aria-label="Tìm câu hỏi"
-                  placeholder="Tìm nội dung, chủ đề hoặc trạng thái"
-                />
-              )}
-              {!second ? (
-                <Profile
-                  p={profiles[0]}
-                  key={profiles[0]?.revision}
-                  save={save}
-                />
-              ) : data.items === null ? (
-                <p role="alert">Không tải được hộp thư. Hãy bấm Làm mới.</p>
-              ) : tickets.length === 0 ? (
-                <p>
-                  {filter ? "Không có câu hỏi phù hợp." : "Chưa có câu hỏi."}
-                </p>
-              ) : (
-                tickets.map((q) => (
-                  <Ticket key={q.id + q.revision} q={q} save={save} />
-                ))
-              )}
-            </fieldset>
-            {working && !second && <ScaleLicenses admin={false} />}
-          </>
+        ) : tab === "articles" ? null : tab === "questions" ? (
+          <ExpertQuestions
+            items={data.items}
+            target={params.get("target")}
+            save={save}
+            busy={busy}
+            refresh={() => setReload((x) => x + 1)}
+          />
+        ) : (
+          <ExpertProfile
+            p={profiles[0]}
+            key={profiles[0]?.revision}
+            save={save}
+            busy={busy}
+            working={working}
+          />
         )}
       </div>
       {tab === "articles" && <Library />}

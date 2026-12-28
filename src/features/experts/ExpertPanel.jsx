@@ -53,7 +53,7 @@ function CaseCard({ item, perform }) {
     });
   const pending = item.stage === "PENDING";
   return (
-    <article data-record={item.id}>
+    <article data-record={item.id} className="xp-card xp-invite-card">
       <h3>
         {pending ? "Lời mời · " + item.id.slice(0, 8) : item.nickname} ·{" "}
         {states[item.stage]}
@@ -250,7 +250,7 @@ export default function ExpertPanel({ admin }) {
       (a, b) => Number(b.stage === "PENDING") - Number(a.stage === "PENDING"),
     );
   return (
-    <fieldset disabled={busy}>
+    <fieldset disabled={busy} className={admin ? undefined : "xp xp-invites"}>
       <div className="desk-filters">
         <input
           type="search"

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import api from "@/shared/services/http/axiosClient";
 import toast from "react-hot-toast";
 const labels = {
@@ -9,10 +9,25 @@ const labels = {
   REJECTED: "Từ chối",
   REVOKED: "Thu hồi",
 };
-export default function ScaleLicenses({ admin }) {
+export default function ScaleLicenses({ admin, expanded = false }) {
   const path = admin ? "/admin/experts/scales" : "/v1/experts/scales";
   const [items, set] = useState(null),
     [busy, wait] = useState(false);
+  useEffect(() => {
+    if (!expanded) return;
+    let live = true;
+    api
+      .get(path)
+      .then((rows) => {
+        if (live) set(rows);
+      })
+      .catch(() => {
+        if (live) toast.error("Không tải được danh mục thang đo.");
+      });
+    return () => {
+      live = false;
+    };
+  }, [expanded, path]);
   async function load() {
     wait(true);
     try {
@@ -53,6 +68,7 @@ export default function ScaleLicenses({ admin }) {
         await api.post(path + "/apply/" + row.code, f);
       }
       toast.success("Đã cập nhật thang đo.");
+      window.dispatchEvent(new Event("expert-activity"));
       await load();
     } catch {
       toast.error("Kiểm tra tệp hoặc tải lại phiên bản mới nhất.");
@@ -78,15 +94,22 @@ export default function ScaleLicenses({ admin }) {
   return (
     <section>
       <button disabled={busy} onClick={load}>
-        {admin ? "Duyệt minh chứng thang đo" : "Thang đo áp dụng"}
+        {admin
+          ? "Duyệt minh chứng thang đo"
+          : expanded
+            ? "Làm mới quyền thang đo"
+            : "Thang đo áp dụng"}
       </button>
       {items && (
         <fieldset disabled={busy}>
-          <button onClick={() => set(null)}>Thu gọn</button>
+          {!expanded && <button onClick={() => set(null)}>Thu gọn</button>}
           <p>Quyền sử dụng từng thang được duyệt riêng với hồ sơ chuyên gia.</p>
           {!items.length && <p>Chưa có hồ sơ đăng ký.</p>}
           {items.map((row) => (
-            <article key={row.expert + row.code + row.rev}>
+            <article
+              className={expanded ? "xp-scale" : undefined}
+              key={row.expert + row.code + row.rev}
+            >
               <h3>
                 {admin && row.name + " · "}
                 {row.title} · {labels[row.state]}
